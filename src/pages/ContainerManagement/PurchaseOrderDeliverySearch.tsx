@@ -25,6 +25,7 @@ import ListItemText from '@mui/material/ListItemText';
 import { Fragment, FormEvent, useState } from 'react';
 import { useQuery } from 'react-query';
 import { Link, useHistory } from 'react-router-dom';
+import dayjs from 'dayjs';
 import Paginate from 'components/Paginate';
 import { ListEmptyState, ListErrorState, ListLoadingState } from 'components/ManagementList';
 import CollapsibleWrapper from 'components/CollapsibleWrapper';
@@ -62,6 +63,10 @@ const SHIPPING_METHODS = [
   'SEA_SHARE_FCL_20GP',
   'SEA_SHARE_FCL_40HQ'
 ];
+const WAREHOUSE_DELIVERY_STATUSES: PurchaseOrderDeliveryRecord['status'][] = [
+  'IN_TRANSIT',
+  'PARTIALLY_RECEIVED'
+];
 const PURCHASE_ORDER_NO_PREFIX = 'NTL-PO2026';
 const numberLabel = (value: number | null | undefined) =>
   value == null
@@ -75,17 +80,21 @@ interface PurchaseOrderDeliverySearchProps {
 export default function PurchaseOrderDeliverySearch({
   warehouseView = false
 }: PurchaseOrderDeliverySearchProps) {
-  const [draft, setDraft] = useState<SearchPurchaseOrderDeliveryRequest>({});
-  const [filter, setFilter] = useState<SearchPurchaseOrderDeliveryRequest>({});
+  const [draft, setDraft] = useState<SearchPurchaseOrderDeliveryRequest>(() =>
+    warehouseView ? { statuses: WAREHOUSE_DELIVERY_STATUSES } : {}
+  );
+  const [filter, setFilter] = useState<SearchPurchaseOrderDeliveryRequest>(() =>
+    warehouseView ? { statuses: WAREHOUSE_DELIVERY_STATUSES } : {}
+  );
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [validationError, setValidationError] = useState('');
   const history = useHistory();
   const [receiveMethodDialogOpen, setReceiveMethodDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'manual'>('choice');
-  const [manualLink, setManualLink] = useState('');
-  const [manualLinkError, setManualLinkError] = useState('');
+  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'select'>('choice');
+  const [selectedReceiveDeliveryId, setSelectedReceiveDeliveryId] = useState<number | null>(null);
+  const [selectedReceiveDetailId, setSelectedReceiveDetailId] = useState<number | null>(null);
   const { data, isFetching, isError, refetch } = useQuery(
     ['container-deliveries', filter, page, pageSize],
     () => searchPurchaseOrderDeliveries(filter, page, pageSize),
@@ -125,6 +134,11 @@ export default function PurchaseOrderDeliverySearch({
     const nextFilter = warehouseView
       ? {
         ...draft,
+        statuses: (draft.statuses || []).filter((status) =>
+          WAREHOUSE_DELIVERY_STATUSES.includes(status)
+        ).length
+          ? (draft.statuses || []).filter((status) => WAREHOUSE_DELIVERY_STATUSES.includes(status))
+          : WAREHOUSE_DELIVERY_STATUSES,
         purchaseOrderNo: purchaseOrderNoSuffix
           ? `${PURCHASE_ORDER_NO_PREFIX}${purchaseOrderNoSuffix}`
           : ''
@@ -138,29 +152,29 @@ export default function PurchaseOrderDeliverySearch({
     executeSearch();
   };
   const clear = () => {
-    setDraft({});
-    setFilter({});
+    const defaultFilter = warehouseView ? { statuses: WAREHOUSE_DELIVERY_STATUSES } : {};
+    setDraft(defaultFilter);
+    setFilter(defaultFilter);
     setPage(1);
     setValidationError('');
     setExpandedId(null);
-    if (page === 1 && Object.keys(filter).length === 0) void refetch();
+    if (page === 1 && JSON.stringify(filter) === JSON.stringify(defaultFilter)) void refetch();
   };
-  const openReceiveDialog = () => {
+  const openReceiveDialog = (delivery?: PurchaseOrderDeliveryRecord, detail?: { id?: number }) => {
     setReceiveMethodDialogOpen(true);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
+    setSelectedReceiveDeliveryId(delivery?.id || null);
+    setSelectedReceiveDetailId(detail?.id || null);
   };
   const closeReceiveDialog = () => {
     setReceiveMethodDialogOpen(false);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
+    setSelectedReceiveDeliveryId(null);
+    setSelectedReceiveDetailId(null);
   };
   const openCartonLabelLink = (value: string) => {
     const link = getCartonLabelLink(value);
     if (!link) {
-      setManualLinkError('กรุณาระบุลิงก์ QR ใบแปะข้างกล่องที่ถูกต้อง');
       return;
     }
     closeReceiveDialog();
@@ -177,14 +191,6 @@ export default function PurchaseOrderDeliverySearch({
           justifyContent: { sm: 'flex-end' },
           alignItems: { xs: 'stretch', sm: 'center' }
         }}>
-        <Button
-          fullWidth={false}
-          variant="contained"
-          className="btn-indigo-blue"
-          startIcon={<Search />}
-          onClick={executeSearch}>
-          ค้นหา
-        </Button>
         {warehouseView ? (
           <Button
             fullWidth={false}
@@ -195,6 +201,14 @@ export default function PurchaseOrderDeliverySearch({
             รับสินค้า
           </Button>
         ) : null}
+        <Button
+          fullWidth={false}
+          variant="contained"
+          className="btn-indigo-blue"
+          startIcon={<Search />}
+          onClick={executeSearch}>
+          ค้นหา
+        </Button>
         <Button
           fullWidth={false}
           variant="contained"
@@ -368,11 +382,12 @@ export default function PurchaseOrderDeliverySearch({
         />
       ) : null}
       <TableContainer component={Paper} variant="outlined" aria-busy={isFetching}>
-        <Table sx={{ minWidth: warehouseView ? 800 : 1150 }} aria-label="รายการเที่ยวส่ง">
+        <Table sx={{ minWidth: warehouseView ? 900 : 1250 }} aria-label="รายการเที่ยวส่ง">
           <TableHead>
             <TableRow>
               <TableCell>เลขเที่ยวส่ง</TableCell>
               <TableCell>Supplier</TableCell>
+              <TableCell>วันที่คาดว่าจะถึงคลัง</TableCell>
               <TableCell>วิธีขนส่ง</TableCell>
               <TableCell>สถานะ</TableCell>
               {!warehouseView ? <TableCell>สถานที่ขนส่ง</TableCell> : null}
@@ -384,7 +399,7 @@ export default function PurchaseOrderDeliverySearch({
           </TableHead>
           <TableBody>
             {isFetching ? (
-              <ListLoadingState colSpan={warehouseView ? 6 : 9} />
+              <ListLoadingState colSpan={warehouseView ? 7 : 10} />
             ) : null}
             {!isFetching &&
               !isError &&
@@ -398,6 +413,11 @@ export default function PurchaseOrderDeliverySearch({
                       <Typography variant="caption">{record.trackingNumber || ''}</Typography>
                     </TableCell>
                     <TableCell>{record.supplierName || '-'}</TableCell>
+                    <TableCell>
+                      {record.expectedWarehouseDate
+                        ? dayjs(record.expectedWarehouseDate).format('DD/MM/YYYY')
+                        : '-'}
+                    </TableCell>
                     <TableCell>{getShippingMethodLabel(record.shippingMethod)}</TableCell>
                     <TableCell>
                       <Chip
@@ -428,7 +448,7 @@ export default function PurchaseOrderDeliverySearch({
                   </TableRow>
                   {expandedId === record.id ? (
                     <TableRow>
-                      <TableCell colSpan={warehouseView ? 6 : 9} sx={{ p: 2 }}>
+                      <TableCell colSpan={warehouseView ? 7 : 10} sx={{ p: 2 }}>
                         <Collapse in>
                           <PurchaseOrderDeliveryItemsTable
                             delivery={record}
@@ -447,7 +467,7 @@ export default function PurchaseOrderDeliverySearch({
                 </Fragment>
               ))}
             {!isFetching && !isError && !records.length ? (
-              <ListEmptyState colSpan={warehouseView ? 6 : 9} message="ไม่พบรายการเที่ยวส่งตามเงื่อนไข" />
+              <ListEmptyState colSpan={warehouseView ? 7 : 10} message="ไม่พบรายการเที่ยวส่งตามเงื่อนไข" />
             ) : null}
           </TableBody>
         </Table>
@@ -456,23 +476,20 @@ export default function PurchaseOrderDeliverySearch({
         <ReceiveMethodDialog
           open={receiveMethodDialogOpen}
           mode={dialogMode}
-          manualLink={manualLink}
-          manualLinkError={manualLinkError}
+          initialDeliveryId={selectedReceiveDeliveryId}
+          initialDetailId={selectedReceiveDetailId}
           onModeChange={(mode) => {
             setDialogMode(mode);
-            setManualLinkError('');
-          }}
-          onManualLinkChange={(value) => {
-            setManualLink(value);
-            setManualLinkError('');
           }}
           onBack={() => {
             setDialogMode('choice');
-            setManualLinkError('');
           }}
           onClose={closeReceiveDialog}
-          onSubmitManual={() => openCartonLabelLink(manualLink)}
           onScan={(value) => openCartonLabelLink(value)}
+          onSelectItem={(purchaseOrderNo, deliveryId, deliveryDetailId) => {
+            closeReceiveDialog();
+            history.push(`${ROUTE_PATHS.PURCHASE_ORDER_CARTON_LABEL_SCAN}?purchaseOrderNo=${encodeURIComponent(purchaseOrderNo)}&deliveryId=${deliveryId}&deliveryDetailId=${deliveryDetailId}`);
+          }}
         />
       ) : null}
       <Paginate

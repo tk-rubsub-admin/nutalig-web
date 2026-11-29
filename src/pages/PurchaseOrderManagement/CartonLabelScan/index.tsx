@@ -21,7 +21,8 @@ import toast from 'react-hot-toast';
 import { formatNumberWithoutDigit } from 'utils/utils';
 import {
   markPurchaseOrderDeliveryDetailReceived,
-  scanPurchaseOrderCartonLabel
+  scanPurchaseOrderCartonLabel,
+  scanPurchaseOrderDeliveryDetail
 } from 'services/PurchaseOrder/purchase-order-api';
 import { CartonLabelScan } from 'services/PurchaseOrder/purchase-order-type';
 
@@ -31,6 +32,9 @@ export default function CartonLabelScanPage() {
   const history = useHistory();
   const location = useLocation();
   const token = new URLSearchParams(location.search).get('token') || '';
+  const purchaseOrderNo = new URLSearchParams(location.search).get('purchaseOrderNo') || '';
+  const deliveryId = Number(new URLSearchParams(location.search).get('deliveryId'));
+  const deliveryDetailId = Number(new URLSearchParams(location.search).get('deliveryDetailId'));
   const returnUrlParam = new URLSearchParams(location.search).get('returnUrl');
   const returnUrl = returnUrlParam && returnUrlParam.startsWith('/') && !returnUrlParam.startsWith('//')
     ? returnUrlParam
@@ -48,13 +52,19 @@ export default function CartonLabelScanPage() {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      if (!token) {
-        setError('ไม่พบ token ของใบแปะข้างกล่อง');
+      const hasDirectContext = Boolean(
+        purchaseOrderNo && Number.isFinite(deliveryId) && deliveryId > 0
+          && Number.isFinite(deliveryDetailId) && deliveryDetailId > 0
+      );
+      if (!token && !hasDirectContext) {
+        setError('ไม่พบ token หรือข้อมูลเที่ยวส่ง/รายการสินค้า');
         setLoading(false);
         return;
       }
       try {
-        const result = await scanPurchaseOrderCartonLabel(token);
+        const result = hasDirectContext
+          ? await scanPurchaseOrderDeliveryDetail(purchaseOrderNo, deliveryId, deliveryDetailId)
+          : await scanPurchaseOrderCartonLabel(token);
         if (mounted) {
           setData(result);
           if (result.deliveryDetail?.receiveStatus === 'RECEIVED_AT_WAREHOUSE') {
@@ -75,7 +85,7 @@ export default function CartonLabelScanPage() {
     return () => {
       mounted = false;
     };
-  }, [token]);
+  }, [deliveryDetailId, deliveryId, purchaseOrderNo, token]);
 
   const hasValidQuantity = (value: string) => value.trim() !== '' && Number(value) > 0;
   const hasValidReceivedCartonCount = hasValidQuantity(receivedCartonCount);
@@ -108,7 +118,7 @@ export default function CartonLabelScanPage() {
         data.deliveryId,
         data.deliveryDetailId,
         {
-          token,
+          token: token || undefined,
           receivedCartonCount: Number(receivedCartonCount),
           piecesPerCarton: Number(quantityPerCarton)
         }

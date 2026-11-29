@@ -3,6 +3,7 @@ import {
   ArrowBackIos,
   ArrowDropDown,
   Add,
+  BookmarkAdd,
   CalendarMonth,
   Cancel,
   CancelPresentation,
@@ -89,6 +90,7 @@ import {
   getPurchaseOrderProductionTimeline,
   completePurchaseOrderMilestone,
   completePurchaseOrderProduction,
+  reservePurchaseOrderDelivery,
   skipPurchaseOrderMilestone,
   deletePurchaseOrderAttachment,
   getPurchaseOrder,
@@ -176,6 +178,7 @@ interface ProductionDeliveryDetailDraft {
 }
 
 interface ProductionDeliveryDraft {
+  deliveryId: string;
   shippedDate: string;
   expectedWarehouseDate: string;
   receivedDate: string;
@@ -196,7 +199,7 @@ function createProductionDeliveryDraft(
   const activeRoutes = purchaseOrder?.supplierShipping?.routes || [];
   const deliveredQuantityFor = (purchaseOrderDetailId: number, componentId: number | null) =>
     (purchaseOrder?.deliveries || [])
-      .filter((delivery) => delivery.status !== 'CANCELLED')
+      .filter((delivery) => delivery.status !== 'CANCELLED' && delivery.status !== 'DRAFT')
       .flatMap((delivery) => delivery.details || [])
       .filter(
         (detail) =>
@@ -262,6 +265,7 @@ function createProductionDeliveryDraft(
       ];
     });
   return {
+    deliveryId: '',
     shippedDate: today.format('YYYY-MM-DD'),
     expectedWarehouseDate: expectedDate.format('YYYY-MM-DD'),
     receivedDate: '',
@@ -492,6 +496,7 @@ export default function PurchaseOrderDetail(): ReactElement {
   const [actionMenuAnchorEl, setActionMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
+  const [isReserveDeliveryDialogOpen, setIsReserveDeliveryDialogOpen] = useState(false);
   const [isStartRunConfirmOpen, setIsStartRunConfirmOpen] = useState(false);
   const [isProductionPaymentSummaryOpen, setIsProductionPaymentSummaryOpen] = useState(false);
   const [selectedProductionScheduleId, setSelectedProductionScheduleId] = useState<number | ''>('');
@@ -788,6 +793,10 @@ export default function PurchaseOrderDetail(): ReactElement {
     Boolean(purchaseOrder.productionStartedDate) &&
     !purchaseOrder.productionCompletedDate &&
     Boolean(productionCompletedMilestone?.canComplete);
+  const canReserveDelivery =
+    canManageTimeline &&
+    Boolean(purchaseOrder) &&
+    !['CANCELLED', 'CLOSED', 'RECEIVED'].includes(purchaseOrder?.status || '');
   const missingStartRunDocuments = [
     ...(purchaseOrder?.attachments?.some(
       (attachment) => resolveAttachmentDocumentType(attachment.documentType) === 'FACTORY_CONTRACT'
@@ -1367,6 +1376,9 @@ export default function PurchaseOrderDetail(): ReactElement {
         //   return;
         // }
         const deliveryRequest: CompletePurchaseOrderProductionRequest['delivery'] = {
+          ...(productionDeliveryDraft.deliveryId
+            ? { deliveryId: Number(productionDeliveryDraft.deliveryId) }
+            : {}),
           shippedDate: productionDeliveryDraft.shippedDate,
           expectedWarehouseDate: productionDeliveryDraft.expectedWarehouseDate,
           receivedDate: productionDeliveryDraft.receivedDate || null,
@@ -1518,6 +1530,22 @@ export default function PurchaseOrderDetail(): ReactElement {
       toast.error('ไม่สามารถตรวจสอบกำหนดเริ่มรันงานได้');
     } finally {
       setIsCheckingLateStart(false);
+    }
+  };
+
+  const handleReserveDelivery = async () => {
+    if (!purchaseOrder?.purchaseOrderNo || !canReserveDelivery) return;
+    setIsReserveDeliveryDialogOpen(false);
+    setIsSubmitting(true);
+    try {
+      await toast.promise(reservePurchaseOrderDelivery(purchaseOrder.purchaseOrderNo), {
+        loading: 'กำลังจองเที่ยวส่ง',
+        success: 'จองเที่ยวส่งสำเร็จ',
+        error: 'ไม่สามารถจองเที่ยวส่งได้ กรุณาลองใหม่'
+      });
+      await Promise.all([refetch(), refetchHistory(), refetchProductionTimeline()]);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1741,6 +1769,18 @@ export default function PurchaseOrderDetail(): ReactElement {
           <MenuItem
             onClick={() => {
               handleCloseOperationMenu();
+              setIsReserveDeliveryDialogOpen(true);
+            }}
+            disabled={!canReserveDelivery || isSubmitting}
+            sx={{ width: '100%' }}>
+            <ListItemIcon>
+              <BookmarkAdd fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="จองเที่ยวส่ง" />
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleCloseOperationMenu();
               handleOpenProductionCompletion();
             }}
             disabled={!canCompleteProduction || isSubmitting || isProductionTimelineFetching}
@@ -1922,6 +1962,19 @@ export default function PurchaseOrderDetail(): ReactElement {
           isShowConfirmButton
           onCancel={() => setIsCloseDialogOpen(false)}
           onConfirm={handleConfirmClosePurchaseOrder}
+        />
+
+        <ConfirmDialog
+          open={isReserveDeliveryDialogOpen}
+          title="ยืนยันการจองเที่ยวส่ง"
+          message={`ระบบจะสร้างเที่ยวส่งสถานะ Draft สำหรับใบสั่งซื้อ ${purchaseOrder?.purchaseOrderNo || ''} โดยใช้ข้อมูล Supplier Shipping, Route และวิธีขนส่งจากใบสั่งซื้อ ต้องการดำเนินการต่อหรือไม่`}
+          confirmText="ยืนยันจองเที่ยวส่ง"
+          cancelText="ยกเลิก"
+          confirmDisabled={isSubmitting}
+          isShowCancelButton
+          isShowConfirmButton
+          onCancel={() => setIsReserveDeliveryDialogOpen(false)}
+          onConfirm={() => void handleReserveDelivery()}
         />
 
         <ConfirmDialog
@@ -2170,6 +2223,32 @@ export default function PurchaseOrderDetail(): ReactElement {
                   ระบุข้อมูลเที่ยวส่งจากโรงงาน ระบบจะบันทึกข้อมูล delivery พร้อมกับ milestone
                   ผลิตเสร็จ
                 </Typography>
+              </GridTextField>
+              <GridTextField item xs={12}>
+                <TextField
+                  select
+                  fullWidth
+                  label="เที่ยวส่งของ PO (ฉบับร่าง)"
+                  value={productionDeliveryDraft.deliveryId}
+                  onChange={(event) =>
+                    updateProductionDeliveryHeader('deliveryId', event.target.value)
+                  }
+                  disabled={isSubmitting}
+                  InputLabelProps={{ shrink: true }}
+                  helperText={
+                    (purchaseOrder?.deliveries || []).some((delivery) => delivery.status === 'DRAFT')
+                      ? 'เลือกเที่ยวส่งฉบับร่างเพื่อบันทึกข้อมูลลงเที่ยวส่งเดิม หรือเว้นว่างเพื่อสร้างเที่ยวส่งใหม่'
+                      : 'ยังไม่มีเที่ยวส่งฉบับร่าง ระบบจะสร้างเที่ยวส่งใหม่เมื่อยืนยัน'
+                  }>
+                  <MenuItem value="">สร้างเที่ยวส่งใหม่</MenuItem>
+                  {(purchaseOrder?.deliveries || [])
+                    .filter((delivery) => delivery.status === 'DRAFT')
+                    .map((delivery) => (
+                      <MenuItem key={delivery.id} value={String(delivery.id)}>
+                        {delivery.deliveryNo || `เที่ยวส่ง #${delivery.id}`}
+                      </MenuItem>
+                    ))}
+                </TextField>
               </GridTextField>
               <GridTextField item xs={12} sm={6}>
                 <TextField

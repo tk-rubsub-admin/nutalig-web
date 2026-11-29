@@ -5423,6 +5423,8 @@ export default function RFQDetail(): ReactElement {
                                             <TableCell>MOQ</TableCell>
                                             <TableCell>ราคาสินค้า</TableCell>
                                             <TableCell>ค่าคอม</TableCell>
+                                            <TableCell>ค่าส่งทางรถ</TableCell>
+                                            <TableCell>ค่าส่งทางเรือ</TableCell>
                                             <TableCell>รวมทางรถ</TableCell>
                                             <TableCell>รวมทางเรือ</TableCell>
                                           </TableRow>
@@ -5433,6 +5435,8 @@ export default function RFQDetail(): ReactElement {
                                               <TableCell>{tier.quantity ?? '-'}</TableCell>
                                               <TableCell>{tier.productPrice ?? '-'}</TableCell>
                                               <TableCell>{tier.commission ?? '-'}</TableCell>
+                                              <TableCell>{formatPrice(tier.landFreightCost, tier.currency)}</TableCell>
+                                              <TableCell>{formatPrice(tier.seaFreightCost, tier.currency)}</TableCell>
                                               <TableCell>{tier.landTotalPrice ?? '-'}</TableCell>
                                               <TableCell>{tier.seaTotalPrice ?? '-'}</TableCell>
                                             </TableRow>

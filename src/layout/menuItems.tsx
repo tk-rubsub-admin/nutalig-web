@@ -265,7 +265,7 @@ export function useMenuItems() {
       id: 'left_menu__product_management',
       title: 'สินค้า',
       icon: Inventory2,
-      allowedPermission: [PERMISSIONS.PRODUCT_FAMILY_VIEW],
+      allowedPermission: [PERMISSIONS.PRODUCT_FAMILY_VIEW, PERMISSIONS.COMPONENT_DICTIONARY_VIEW],
       children: [
         {
           id: 'left_menu__product_family_management',

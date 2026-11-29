@@ -390,6 +390,9 @@ export default function PurchaseOrderPaymentSection({
     if (nextInstruction) {
       nextForm.instructionId = String(nextInstruction.id);
       nextForm.amount = String(Math.min(instructionRemaining(nextInstruction), availableAmount));
+      nextForm.exchangeRate = nextInstruction.exchangeRate == null
+        ? nextForm.exchangeRate
+        : String(nextInstruction.exchangeRate);
     }
     setForm(nextForm);
     setFiles([]);
@@ -1383,6 +1386,9 @@ export default function PurchaseOrderPaymentSection({
                       setForm((previous) => ({
                         ...previous,
                         instructionId,
+                        exchangeRate: instruction?.exchangeRate == null
+                          ? instructionId ? previous.exchangeRate : ''
+                          : String(instruction.exchangeRate),
                         amount: instruction
                           ? String(Math.min(instructionRemaining(instruction), availableAmount))
                           : String(

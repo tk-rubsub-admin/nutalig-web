@@ -1,11 +1,4 @@
-import {
-  ArrowBack,
-  CameraAlt,
-  Inbox,
-  Link as LinkIcon,
-  OpenInNew,
-  Refresh
-} from '@mui/icons-material';
+import { ArrowBack, CameraAlt, Inbox, OpenInNew, Refresh } from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -14,9 +7,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
   Grid,
+  InputLabel,
   IconButton,
   Paper,
+  MenuItem,
+  Select,
   Stack,
   Table,
   TableBody,
@@ -24,7 +21,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -64,9 +60,7 @@ export function PurchaseOrderReceiveList({ receivedOnly = false }: { receivedOnl
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [receiveMethodDialogOpen, setReceiveMethodDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'manual'>('choice');
-  const [manualLink, setManualLink] = useState('');
-  const [manualLinkError, setManualLinkError] = useState('');
+  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'select'>('choice');
   const { page, pageSize, setPage, setPageSize } = useUrlListState({
     defaultFilter: {},
     parseFilter: (_search, defaultFilter) => defaultFilter,
@@ -112,23 +106,16 @@ export function PurchaseOrderReceiveList({ receivedOnly = false }: { receivedOnl
   const openReceiveDialog = () => {
     setReceiveMethodDialogOpen(true);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
   };
 
   const closeReceiveDialog = () => {
     setReceiveMethodDialogOpen(false);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
   };
 
   const openCartonLabelLink = (value: string) => {
     const link = getCartonLabelLink(value);
-    if (!link) {
-      setManualLinkError('กรุณาระบุลิงก์ QR ใบแปะข้างกล่องที่ถูกต้อง');
-      return;
-    }
+    if (!link) return;
     closeReceiveDialog();
     history.push(link);
   };
@@ -284,9 +271,9 @@ export function PurchaseOrderReceiveList({ receivedOnly = false }: { receivedOnl
                         <IconButton
                           size="small"
                           component={Link}
-                          to={`${ROUTE_PATHS.GOOD_RECEIPT_CREATE
-                            }?poNo=${encodeURIComponent(record.purchaseOrderNo || '')}&deliveryId=${record.id
-                            }`}>
+                          to={`${ROUTE_PATHS.GOOD_RECEIPT_CREATE}?poNo=${encodeURIComponent(
+                            record.purchaseOrderNo || ''
+                          )}&deliveryId=${record.id}`}>
                           <OpenInNew />
                         </IconButton>
                       </Tooltip>
@@ -324,23 +311,22 @@ export function PurchaseOrderReceiveList({ receivedOnly = false }: { receivedOnl
       <ReceiveMethodDialog
         open={receiveMethodDialogOpen}
         mode={dialogMode}
-        manualLink={manualLink}
-        manualLinkError={manualLinkError}
         onModeChange={(mode) => {
           setDialogMode(mode);
-          setManualLinkError('');
-        }}
-        onManualLinkChange={(value) => {
-          setManualLink(value);
-          setManualLinkError('');
         }}
         onBack={() => {
           setDialogMode('choice');
-          setManualLinkError('');
         }}
         onClose={closeReceiveDialog}
-        onSubmitManual={() => openCartonLabelLink(manualLink)}
         onScan={(value) => openCartonLabelLink(value)}
+        onSelectItem={(purchaseOrderNo, deliveryId, deliveryDetailId) => {
+          closeReceiveDialog();
+          history.push(
+            `${ROUTE_PATHS.PURCHASE_ORDER_CARTON_LABEL_SCAN}?purchaseOrderNo=${encodeURIComponent(
+              purchaseOrderNo
+            )}&deliveryId=${deliveryId}&deliveryDetailId=${deliveryDetailId}`
+          );
+        }}
       />
     </Stack>
   );
@@ -350,33 +336,68 @@ export default PurchaseOrderReceiveList;
 
 interface ReceiveMethodDialogProps {
   open: boolean;
-  mode: 'choice' | 'camera' | 'manual';
-  manualLink: string;
-  manualLinkError: string;
-  onModeChange: (mode: 'camera' | 'manual') => void;
-  onManualLinkChange: (value: string) => void;
+  mode: 'choice' | 'camera' | 'select';
+  initialDeliveryId?: number | null;
+  initialDetailId?: number | null;
+  onModeChange: (mode: 'camera' | 'select') => void;
+  onSelectItem: (purchaseOrderNo: string, deliveryId: number, deliveryDetailId: number) => void;
   onBack: () => void;
   onClose: () => void;
-  onSubmitManual: () => void;
   onScan: (value: string) => void;
 }
 
 export function ReceiveMethodDialog({
   open,
   mode,
-  manualLink,
-  manualLinkError,
+  initialDeliveryId,
+  initialDetailId,
   onModeChange,
-  onManualLinkChange,
+  onSelectItem,
   onBack,
   onClose,
-  onSubmitManual,
   onScan
 }: ReceiveMethodDialogProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scannerControlsRef = useRef<IScannerControls | null>(null);
   const [cameraError, setCameraError] = useState('');
   const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [selectedDeliveryId, setSelectedDeliveryId] = useState('');
+  const [selectedDetailId, setSelectedDetailId] = useState('');
+  const deliveriesQuery = useQuery(
+    ['receive-method-deliveries'],
+    () =>
+      searchPurchaseOrderDeliveries(
+        { statuses: ['IN_TRANSIT', 'PARTIALLY_RECEIVED'] },
+        1,
+        100,
+        'expectedWarehouseDate',
+        'ASC'
+      ),
+    { enabled: open && mode === 'select', refetchOnWindowFocus: false }
+  );
+  const deliveries = (deliveriesQuery.data?.data.records || []).filter(
+    (delivery) => delivery.status === 'IN_TRANSIT' || delivery.status === 'PARTIALLY_RECEIVED'
+  );
+  const selectedDelivery = deliveries.find(
+    (delivery) => String(delivery.id) === selectedDeliveryId
+  );
+  const selectableDetails = (selectedDelivery?.details || []).filter(
+    (detail) => detail.id && detail.receiveStatus !== 'RECEIVED_AT_WAREHOUSE'
+  );
+
+  useEffect(() => {
+    if (open) {
+      setSelectedDeliveryId(initialDeliveryId != null ? String(initialDeliveryId) : '');
+      setSelectedDetailId(initialDetailId != null ? String(initialDetailId) : '');
+    }
+  }, [initialDeliveryId, initialDetailId, open]);
+
+  useEffect(() => {
+    if (deliveriesQuery.isLoading || !selectedDelivery) return;
+    if (!selectableDetails.some((detail) => String(detail.id) === selectedDetailId)) {
+      setSelectedDetailId('');
+    }
+  }, [deliveriesQuery.isLoading, selectedDelivery, selectableDetails, selectedDetailId]);
 
   useEffect(() => {
     if (!open || mode !== 'camera') return undefined;
@@ -424,9 +445,7 @@ export function ReceiveMethodDialog({
         {mode === 'choice' ? (
           <Grid container spacing={2}>
             <Grid item xs={12}>
-              <Typography color="text.secondary">
-                เลือกวิธีสแกน QR ใบแปะข้างกล่องเพื่อเปิดข้อมูลสำหรับรับสินค้า
-              </Typography>
+              <Typography color="text.secondary">เลือกวิธีเปิดรายการรับสินค้า</Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
               <Button
@@ -443,9 +462,9 @@ export function ReceiveMethodDialog({
                 fullWidth
                 variant="outlined"
                 size="large"
-                startIcon={<LinkIcon />}
-                onClick={() => onModeChange('manual')}>
-                กรอกหรือวางลิงก์ QR เอง
+                startIcon={<Inbox />}
+                onClick={() => onModeChange('select')}>
+                เลือกรายการ
               </Button>
             </Grid>
           </Grid>
@@ -507,22 +526,66 @@ export function ReceiveMethodDialog({
           </Stack>
         ) : null}
 
-        {mode === 'manual' ? (
+        {mode === 'select' ? (
           <Stack spacing={2}>
             <Typography color="text.secondary">
-              วางลิงก์จาก QR เช่น https://app.nutalig.com/purchase-order-receive/scan?token=...
+              เลือกเที่ยวส่งและ Delivery Detail ที่ต้องการรับสินค้า
             </Typography>
-            <TextField
-              fullWidth
-              autoFocus
-              label="ลิงก์ QR"
-              value={manualLink}
-              onChange={(event) => onManualLinkChange(event.target.value)}
-              error={Boolean(manualLinkError)}
-              helperText={manualLinkError || 'ระบบจะตรวจสอบว่าเป็นลิงก์ QR ใบแปะข้างกล่อง'}
-              multiline
-              minRows={2}
-            />
+            <FormControl fullWidth>
+              <InputLabel id="receive-delivery-label" shrink>
+                เที่ยวส่ง
+              </InputLabel>
+              <Select
+                labelId="receive-delivery-label"
+                label="เที่ยวส่ง"
+                value={selectedDeliveryId}
+                onChange={(event) => setSelectedDeliveryId(String(event.target.value))}
+                readOnly={initialDeliveryId != null}
+                disabled={deliveriesQuery.isLoading || deliveriesQuery.isError}>
+                {deliveries.map((delivery) => (
+                  <MenuItem key={delivery.id} value={delivery.id}>
+                    {delivery.deliveryNo || `เที่ยวส่ง #${delivery.id}`} — {delivery.purchaseOrderNo || '-'}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl fullWidth disabled={!selectedDeliveryId || deliveriesQuery.isLoading}>
+              <InputLabel id="receive-detail-label" shrink>
+                Delivery Detail
+              </InputLabel>
+              <Select
+                labelId="receive-detail-label"
+                label="Delivery Detail"
+                value={selectedDetailId}
+                onChange={(event) => setSelectedDetailId(String(event.target.value))}
+                readOnly={initialDetailId != null}
+              >
+                {selectableDetails.map((detail) => (
+                  <MenuItem key={detail.id} value={detail.id}>
+                    {`Detail #${detail.id} `}
+                    {detail.scrapBoxId ? '[กล่องเศษ] ' : ''}
+                    {detail.componentName ? ` — ${detail.componentName}` : ''}
+                    {detail.quantity != null
+                      ? ` — จำนวน ${Number(detail.quantity).toLocaleString('th-TH')}`
+                      : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            {deliveriesQuery.isLoading ? (
+              <Typography color="text.secondary">กำลังโหลดเที่ยวส่ง...</Typography>
+            ) : null}
+            {deliveriesQuery.isError ? (
+              <Typography color="error">ไม่สามารถโหลดรายการเที่ยวส่งได้</Typography>
+            ) : null}
+            {!deliveriesQuery.isLoading && !deliveriesQuery.isError && !deliveries.length ? (
+              <Typography color="text.secondary">
+                ไม่พบเที่ยวส่งที่อยู่ระหว่างขนส่งหรือรับเข้าบางส่วน
+              </Typography>
+            ) : null}
+            {selectedDelivery && !selectableDetails.length ? (
+              <Typography color="text.secondary">เที่ยวส่งนี้ไม่มีรายการที่รอรับสินค้า</Typography>
+            ) : null}
           </Stack>
         ) : null}
       </DialogContent>
@@ -533,9 +596,18 @@ export function ReceiveMethodDialog({
           </Button>
         ) : null}
         <Button onClick={onClose}>ปิด</Button>
-        {mode === 'manual' ? (
-          <Button variant="contained" onClick={onSubmitManual}>
-            เปิดลิงก์
+        {mode === 'select' ? (
+          <Button
+            variant="contained"
+            disabled={!selectedDeliveryId || !selectedDetailId}
+            onClick={() =>
+              onSelectItem(
+                selectedDelivery?.purchaseOrderNo || '',
+                Number(selectedDeliveryId),
+                Number(selectedDetailId)
+              )
+            }>
+            เลือกรายการ
           </Button>
         ) : null}
       </DialogActions>

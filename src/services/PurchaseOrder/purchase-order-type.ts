@@ -685,6 +685,7 @@ export interface UpdatePurchaseOrderMilestoneRequest {
 export interface CompletePurchaseOrderProductionRequest {
   note?: string | null;
   delivery: {
+    deliveryId?: number | null;
     shippedDate: string;
     expectedWarehouseDate: string;
     receivedDate?: string | null;

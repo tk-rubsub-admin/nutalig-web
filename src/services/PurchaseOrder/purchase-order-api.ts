@@ -225,6 +225,15 @@ export const completePurchaseOrderProduction = async (
   return response.data;
 };
 
+export const reservePurchaseOrderDelivery = async (
+  purchaseOrderNo: string
+): Promise<PurchaseOrderRecord> => {
+  const response = await api
+    .post(`/v1/purchase-orders/${purchaseOrderNo}/deliveries/draft`)
+    .then((result) => result.data);
+  return response.data;
+};
+
 export const markPurchaseOrderDeliveryInTransit = async (
   purchaseOrderNo: string,
   deliveryId: number,
@@ -314,14 +323,14 @@ export const cancelPurchaseOrderReceipt = async (
   receiptNo: string
 ): Promise<PurchaseOrderReceipt> => {
   const response = await api
-    .patch(`/v1/purchase-order-receipts/${receiptNo}/cancel`)
+    .patch(`/v1/good-receipts/${receiptNo}/cancel`)
     .then((result) => result.data);
   return response.data;
 };
 
 export const getPurchaseOrderReceipt = async (receiptNo: string): Promise<PurchaseOrderReceipt> => {
   const response = await api
-    .get(`/v1/purchase-order-receipts/${receiptNo}`)
+    .get(`/v1/good-receipts/${receiptNo}`)
     .then((result) => result.data);
   return response.data;
 };
@@ -492,12 +501,23 @@ export const scanPurchaseOrderCartonLabel = async (token: string): Promise<Carto
   return response.data;
 };
 
+export const scanPurchaseOrderDeliveryDetail = async (
+  purchaseOrderNo: string,
+  deliveryId: number,
+  deliveryDetailId: number
+): Promise<CartonLabelScan> => {
+  const response = await api
+    .get(`/v1/purchase-orders/${purchaseOrderNo}/deliveries/${deliveryId}/details/${deliveryDetailId}/warehouse-receive-context`)
+    .then((result) => result.data);
+  return response.data;
+};
+
 export const markPurchaseOrderDeliveryDetailReceived = async (
   purchaseOrderNo: string,
   deliveryId: number,
   deliveryDetailId: number,
   data: {
-    token: string;
+    token?: string;
     receivedCartonCount: number;
     piecesPerCarton: number;
   }
@@ -505,7 +525,7 @@ export const markPurchaseOrderDeliveryDetailReceived = async (
   const response = await api
     .post(
       `/v1/purchase-orders/${purchaseOrderNo}/deliveries/${deliveryId}/details/${deliveryDetailId}/warehouse-receive`,
-      data
+      { ...data, token: data.token || undefined }
     )
     .then((result) => result.data);
   return response.data;

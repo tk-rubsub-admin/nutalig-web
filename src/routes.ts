@@ -88,7 +88,8 @@ export const ROUTE_PATHS = Object.freeze({
   QUOTATION_DETAIL: '/quotation-detail/:id',
   QUOTATION_DOCUMENT: '/quotation-detail/:id/document',
   GOOD_RECEIPT_CREATE: '/good-receipt-create',
-  GOOD_RECEIPT_LIST: '/good-receipt-list'
+  GOOD_RECEIPT_LIST: '/good-receipt-list',
+  GOOD_RECEIPT_DETAIL: '/good-receipt/:receiptNo'
 });
 
 export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
@@ -440,18 +441,23 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
     requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
   },
   {
+    path: ROUTE_PATHS.GOOD_RECEIPT_DETAIL,
+    component: lazy(() => import('./pages/GoodReceiptManagement/Detail')),
+    requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+  },
+  {
     path: ROUTE_PATHS.GOOD_RECEIPT_LIST,
-    component: lazy(() => import('./pages/PurchaseOrderManagement/GoodReceiptList')),
+    component: lazy(() => import('./pages/GoodReceiptManagement')),
     requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
   },
   {
     path: ROUTE_PATHS.PURCHASE_ORDER_GOOD_RECEIPT_PENDING_LIST,
-    component: lazy(() => import('./pages/PurchaseOrderManagement/GoodReceiptPendingList')),
+    component: lazy(() => import('./pages/GoodReceiptManagement/PendingList')),
     requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
   },
   {
     path: ROUTE_PATHS.GOOD_RECEIPT_CREATE,
-    component: lazy(() => import('./pages/PurchaseOrderManagement/Receive')),
+    component: lazy(() => import('./pages/GoodReceiptManagement/New')),
     requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
   },
   {

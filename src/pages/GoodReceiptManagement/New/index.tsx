@@ -28,7 +28,8 @@ import { GridTextField, Wrapper } from 'components/Styled';
 import config from 'config';
 import dayjs from 'dayjs';
 import { Page } from 'layout/LayoutRoute';
-import { getCartonLabelLink, ReceiveMethodDialog } from '../ReceiveList';
+import { ROUTE_PATHS } from 'routes';
+import { getCartonLabelLink, ReceiveMethodDialog } from '../../PurchaseOrderManagement/ReceiveList';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useHistory, useLocation } from 'react-router-dom';
@@ -89,29 +90,22 @@ export default function PurchaseOrderReceivePage() {
   );
   const pictureUrls = attachments.map((file) => URL.createObjectURL(file));
   const [receiveMethodDialogOpen, setReceiveMethodDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'manual'>('choice');
-  const [manualLink, setManualLink] = useState('');
-  const [manualLinkError, setManualLinkError] = useState('');
+  const [dialogMode, setDialogMode] = useState<'choice' | 'camera' | 'select'>('choice');
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   const openReceiveDialog = () => {
     setReceiveMethodDialogOpen(true);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
   };
 
   const closeReceiveDialog = () => {
     setReceiveMethodDialogOpen(false);
     setDialogMode('choice');
-    setManualLink('');
-    setManualLinkError('');
   };
 
   const openCartonLabelLink = (value: string) => {
     const link = getCartonLabelLink(value);
     if (!link) {
-      setManualLinkError('กรุณาระบุลิงก์ QR ใบแปะข้างกล่องที่ถูกต้อง');
       return;
     }
     closeReceiveDialog();
@@ -724,23 +718,19 @@ export default function PurchaseOrderReceivePage() {
       <ReceiveMethodDialog
         open={receiveMethodDialogOpen}
         mode={dialogMode}
-        manualLink={manualLink}
-        manualLinkError={manualLinkError}
         onModeChange={(mode) => {
           setDialogMode(mode);
-          setManualLinkError('');
-        }}
-        onManualLinkChange={(value) => {
-          setManualLink(value);
-          setManualLinkError('');
         }}
         onBack={() => {
           setDialogMode('choice');
-          setManualLinkError('');
         }}
         onClose={closeReceiveDialog}
-        onSubmitManual={() => openCartonLabelLink(manualLink)}
         onScan={(value) => openCartonLabelLink(value)}
+        onSelectItem={(selectedPurchaseOrderNo, selectedDeliveryId, selectedDeliveryDetailId) => {
+          closeReceiveDialog();
+          const returnUrl = `${location.pathname}${location.search}`;
+          history.push(`${ROUTE_PATHS.PURCHASE_ORDER_CARTON_LABEL_SCAN}?purchaseOrderNo=${encodeURIComponent(selectedPurchaseOrderNo)}&deliveryId=${selectedDeliveryId}&deliveryDetailId=${selectedDeliveryDetailId}&returnUrl=${encodeURIComponent(returnUrl)}`);
+        }}
       />
     </Page>
   );

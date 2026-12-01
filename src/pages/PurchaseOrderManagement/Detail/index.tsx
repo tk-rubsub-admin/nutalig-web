@@ -763,7 +763,10 @@ export default function PurchaseOrderDetail(): ReactElement {
     purchaseOrder?.status !== 'CANCELLED' &&
     purchaseOrder?.status !== 'CLOSED';
   const canStartPurchaseOrderRun =
-    canManageTimeline && purchaseOrder?.status === 'AWAITING_START_RUN';
+    canManageTimeline &&
+    ['CREATED', 'AWAITING_PAYMENT', 'PAID', 'AWAITING_START_RUN'].includes(
+      purchaseOrder?.status || ''
+    );
   const startRunWarnings = getPurchaseOrderStartRunWarnings(
     purchaseOrder?.status,
     purchaseOrderPayments,

@@ -9,8 +9,8 @@ export function getPurchaseOrderStartRunWarnings(
   schedules: Pick<PurchaseOrderPaymentSchedule, 'installmentNo' | 'status'>[]
 ): string[] {
   const warnings: string[] = [];
-  if (!['AWAITING_PAYMENT', 'PAID'].includes(status || '')) {
-    warnings.push('PO ยังไม่ได้อยู่ในสถานะรอชำระเงินหรือชำระเงินแล้ว');
+  if (status !== 'AWAITING_START_RUN') {
+    warnings.push('PO ยังไม่ได้อยู่ในสถานะรอเริ่มรันงาน');
   }
   if (!payments.some((payment) => payment.installmentNo === 1 && payment.status === 'APPROVED')) {
     warnings.push('ยังไม่มีรายการชำระเงินงวดที่ 1 ที่อนุมัติแล้ว');

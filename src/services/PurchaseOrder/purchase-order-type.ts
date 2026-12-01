@@ -584,12 +584,19 @@ export interface PurchaseOrderReceipt {
   originLocationName?: string | null;
   destinationLocationName?: string | null;
   warehouseId?: number | null;
+  scheduledDeliveryDate?: string | null;
   receivedDate?: string | null;
-  receivedBy?: string | null;
+  receivedBy?: PurchaseOrderReceiptUser | null;
   status?: PurchaseOrderReceiptStatus | null;
   remark?: string | null;
   createdDate?: string | null;
   details: PurchaseOrderReceiptDetail[];
+}
+
+export interface PurchaseOrderReceiptUser {
+  id?: string | null;
+  username?: string | null;
+  displayName?: string | null;
 }
 
 export interface CreatePurchaseOrderReceiptRequest {

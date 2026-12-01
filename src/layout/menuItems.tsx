@@ -342,6 +342,12 @@ export function useMenuItems() {
           allowedPermission: [PERMISSIONS.SYSTEM_CONFIG_VIEW]
         },
         {
+          id: 'left_menu__transport_configuration_management',
+          title: 'Transport',
+          href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
+        },
+        {
           id: 'left_menu__release_note',
           title: 'Release Note',
           href: ROUTE_PATHS.RELEASE_NOTE,

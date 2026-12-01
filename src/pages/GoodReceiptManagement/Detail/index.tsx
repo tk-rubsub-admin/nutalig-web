@@ -114,7 +114,9 @@ export default function GoodReceiptDetail() {
                     </Grid>
                     <Grid item xs={12} sm={4}>
                       <Typography color="text.secondary">รับโดย</Typography>
-                      <Typography>{receipt.receivedBy || '-'}</Typography>
+                      <Typography>
+                        {receipt.receivedBy?.displayName || receipt.receivedBy?.username || receipt.receivedBy?.id || '-'}
+                      </Typography>
                     </Grid>
                     <Grid item xs={12} sm={4}>
                       <Typography color="text.secondary">สถานะ</Typography>

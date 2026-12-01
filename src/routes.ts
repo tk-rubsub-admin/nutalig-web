@@ -38,6 +38,7 @@ export const ROUTE_PATHS = Object.freeze({
   PRODUCT_FAMILY_MANAGEMENT: '/product-family-management',
   COMPONENT_DICTIONARY_MANAGEMENT: '/component-dictionary',
   SYSTEM_CONFIG_MANAGEMENT: '/system-config-management',
+  TRANSPORT_CONFIGURATION_MANAGEMENT: '/transport-configuration-management',
   RELEASE_NOTE: '/release-note',
   RFQ_MANAGEMENT: '/rfq-management',
   TODO_MANAGEMENT: '/to-do-management',
@@ -242,6 +243,11 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
     path: ROUTE_PATHS.COMPONENT_DICTIONARY_MANAGEMENT,
     component: lazy(() => import('./pages/ComponentDictionaryManagement' /* webpackChunkName: "app" */)),
     requiredPermissions: [PERMISSIONS.COMPONENT_DICTIONARY_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
+    component: lazy(() => import('./pages/TransportConfigurationManagement')),
+    requiredPermissions: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
   },
   {
     path: ROUTE_PATHS.SYSTEM_CONFIG_MANAGEMENT,

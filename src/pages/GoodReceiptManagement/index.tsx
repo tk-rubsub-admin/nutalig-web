@@ -235,6 +235,7 @@ export default function GoodReceiptList() {
                   <TableCell className={classes.tableHeader}>เลขที่ใบรับสินค้า</TableCell>
                   <TableCell className={classes.tableHeader}>เลขที่ PO</TableCell>
                   <TableCell className={classes.tableHeader}>เลขเที่ยวส่ง</TableCell>
+                  <TableCell className={classes.tableHeader}>วันที่นัดส่งลูกค้า</TableCell>
                   <TableCell className={classes.tableHeader}>วันที่รับสินค้า</TableCell>
                   <TableCell className={classes.tableHeader}>รับโดย</TableCell>
                   <TableCell className={classes.tableHeader}>สถานะ</TableCell>
@@ -251,8 +252,11 @@ export default function GoodReceiptList() {
                       <TableCell>{record.receiptNo || '-'}</TableCell>
                       <TableCell>{record.purchaseOrderNo}</TableCell>
                       <TableCell>{record.deliveryNo || '-'}</TableCell>
+                      <TableCell>{formatDate(record.scheduledDeliveryDate)}</TableCell>
                       <TableCell>{formatDate(record.receivedDate)}</TableCell>
-                      <TableCell>{record.receivedBy || '-'}</TableCell>
+                      <TableCell>
+                        {record.receivedBy?.displayName || record.receivedBy?.username || record.receivedBy?.id || '-'}
+                      </TableCell>
                       <TableCell>
                         <Chip
                           size="small"
@@ -263,7 +267,7 @@ export default function GoodReceiptList() {
                     </TableRow>
                   ))}
                 {!query.isLoading && !records.length ? (
-                  <ListEmptyState colSpan={7} message="ไม่พบรายการใบรับสินค้า" />
+                  <ListEmptyState colSpan={8} message="ไม่พบรายการใบรับสินค้า" />
                 ) : null}
               </TableBody>
             </Table>
@@ -282,6 +286,9 @@ export default function GoodReceiptList() {
                 </Stack>
                 <Typography variant="body2">PO: {record.purchaseOrderNo}</Typography>
                 <Typography variant="body2">เที่ยวส่ง: {record.deliveryNo || '-'}</Typography>
+                <Typography variant="body2">
+                  วันที่นัดส่งลูกค้า: {formatDate(record.scheduledDeliveryDate)}
+                </Typography>
                 <Typography variant="body2">
                   วันที่รับ: {formatDate(record.receivedDate)}
                 </Typography>

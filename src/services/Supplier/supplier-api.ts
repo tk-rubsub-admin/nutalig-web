@@ -111,7 +111,20 @@ export const getSupplierById = async (supplierId: string): Promise<Supplier> => 
 };
 
 export const updateSupplier = async (supplierId: string, payload: {
+  supplierName?: string | null;
+  supplierCode?: string | null;
+  supplierEmail?: string | null;
   fullAddress?: string | null;
+  fullAddressEn?: string | null;
+  countryCode?: string | null;
+  province?: string | null;
+  city?: string | null;
+  district?: string | null;
+  town?: string | null;
+  street?: string | null;
+  detailAddress?: string | null;
+  postalCode?: string | null;
+  additional?: string | null;
   contacts?: Array<{
     contactName?: string | null;
     contactNumber?: string | null;
@@ -121,6 +134,10 @@ export const updateSupplier = async (supplierId: string, payload: {
 }): Promise<Supplier> => {
   const response = await api.patch(`/v1/suppliers/${supplierId}`, payload).then((res) => res.data);
   return response.data;
+};
+
+export const deleteSupplier = async (supplierId: string): Promise<void> => {
+  await api.delete(`/v1/suppliers/${supplierId}`);
 };
 
 export const uploadSupplierAttachments = async (

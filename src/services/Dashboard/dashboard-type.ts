@@ -94,6 +94,7 @@ export interface DashboardData {
   trendCharts: DashboardTrendChart[];
   purchaseOrderCountChart?: DashboardTrendChart;
   acceptWorkDurationChart?: DashboardTrendChart;
+  quoteDurationChart?: DashboardTrendChart;
   supplierQuoteDurationChart?: DashboardTrendChart;
   procurementKpiChart?: DashboardTrendChart;
   salesCountChart?: DashboardDistributionChart;

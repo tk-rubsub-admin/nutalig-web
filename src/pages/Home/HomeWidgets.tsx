@@ -9,8 +9,10 @@ import {
   EventAvailable,
   Groups,
   MeetingRoom,
-  FlightLand
+  FlightLand,
+  Factory
 } from '@mui/icons-material';
+import { HouseArrowLeft } from 'lucide-react';
 import {
   Box,
   Button,
@@ -115,6 +117,8 @@ interface CalendarDialogEvent {
   eventType?: string | null;
   status?: string | null;
   remark?: string | null;
+  sourceModule?: string | null;
+  sourceId?: string | null;
   rawStart?: string;
   rawEnd?: string;
   allDay?: boolean | null;
@@ -133,6 +137,14 @@ function getCalendarEventIcon(calendarEvent: CalendarMonthGridEventProps['calend
 
   if (eventType === 'INTERNAL') {
     return MeetingRoom;
+  }
+
+  if (eventType === 'PO_PRODUCTION_DUE') {
+    return Factory;
+  }
+
+  if (eventType === 'PO_WAREHOUSE_ARRIVAL') {
+    return HouseArrowLeft;
   }
 
   if (eventType === 'HOLIDAY' || eventType === 'CHINA_HOLIDAY') {
@@ -169,10 +181,11 @@ function CalendarMonthGridEvent({
           display: 'flex',
           alignItems: 'center',
           gap: compact ? 0 : 0.5,
-          width: '100%',
-          height: '100%',
-          minHeight: compact ? 24 : 28,
-          minWidth: 0,
+          width: compact ? 8 : '100%',
+          height: compact ? 8 : '100%',
+          minHeight: compact ? 8 : 28,
+          minWidth: compact ? 8 : 0,
+          flex: compact ? '0 0 8px' : undefined,
           px: compact ? 0 : 0.75,
           py: compact ? 0 : 0.5,
           borderRadius: compact ? 999 : 'var(--sx-rounding-extra-small)',
@@ -185,7 +198,13 @@ function CalendarMonthGridEvent({
         }}>
         {compact ? null : (
           <>
-            <Icon sx={{ fontSize: compact ? 12 : 14, flexShrink: 0 }} />
+            <Icon
+              style={{
+                width: compact ? 12 : 14,
+                height: compact ? 12 : 14,
+                flexShrink: 0
+              }}
+            />
             {startTime ? (
               <Typography
                 component="span"
@@ -442,7 +461,9 @@ export default function HomeWidgets(): JSX.Element {
             remark: event.remark,
             rawStart: sourceCalendarEvent?.start,
             rawEnd: sourceCalendarEvent?.end,
-            allDay: sourceCalendarEvent?.allDay
+            allDay: sourceCalendarEvent?.allDay,
+            sourceModule: sourceCalendarEvent?.sourceModule,
+            sourceId: sourceCalendarEvent?.sourceId
           });
         },
         onClickPlusEvents: (date) => {
@@ -453,7 +474,7 @@ export default function HomeWidgets(): JSX.Element {
       views: [viewMonthGrid],
       selectedDate: Temporal.PlainDate.from(dayjs().format('YYYY-MM-DD')),
       monthGridOptions: {
-        nEventsPerDay: isMobile ? 1 : 2
+        nEventsPerDay: isMobile ? 5 : 2
       }
     },
     [calendarEventsData, eventsServicePlugin]
@@ -793,10 +814,15 @@ export default function HomeWidgets(): JSX.Element {
               overflow: 'hidden',
               paddingInline: isMobile ? '6px' : undefined,
               paddingBottom: isMobile ? '6px' : undefined,
-              gap: isMobile ? '4px' : undefined
+              gap: isMobile ? '3px' : undefined,
+              alignItems: isMobile ? 'flex-start' : undefined,
+              flexWrap: isMobile ? 'wrap' : undefined
             },
             '& .sx__month-grid-event': {
-              minHeight: isMobile ? 24 : 28
+              minHeight: isMobile ? 10 : 28,
+              height: isMobile ? 10 : undefined,
+              width: isMobile ? 8 : undefined,
+              flex: isMobile ? '0 0 8px' : undefined
             },
             '& .sx__month-grid-day--other-month': {
               opacity: isMobile ? 0.42 : undefined
@@ -843,6 +869,24 @@ export default function HomeWidgets(): JSX.Element {
                     ประเภท
                   </Typography>
                   <Typography variant="body2">{selectedCalendarEvent.eventType}</Typography>
+                </Box>
+              ) : null}
+              {selectedCalendarEvent?.sourceModule === 'PURCHASE_ORDER' ? (
+                <Box>
+                  <Typography variant="caption" color="text.secondary">
+                    เอกสารอ้างอิง
+                  </Typography>
+                  <Typography variant="body2" fontWeight={600}>
+                    PO {selectedCalendarEvent.sourceId || '-'}
+                  </Typography>
+                  {selectedCalendarEvent.sourceId ? (
+                    <Button
+                      size="small"
+                      sx={{ mt: 0.5, px: 0 }}
+                      onClick={() => history.push(`/purchase-order/${selectedCalendarEvent.sourceId}`)}>
+                      เปิดรายละเอียด PO
+                    </Button>
+                  ) : null}
                 </Box>
               ) : null}
               {selectedCalendarEvent?.status ? (

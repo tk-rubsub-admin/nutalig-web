@@ -17,7 +17,8 @@ import {
   FactCheck,
   Storefront,
   AttachMoney,
-  Warehouse
+  Warehouse,
+  AutoAwesome
 } from '@mui/icons-material';
 import { ROLES } from 'auth/roles';
 import { PERMISSIONS } from 'auth/permissions';
@@ -39,6 +40,13 @@ export function useMenuItems() {
       href: ROUTE_PATHS.DASHBOARD,
       icon: Leaderboard,
       allowedPermission: [PERMISSIONS.DASHBOARD_VIEW]
+    },
+    {
+      id: 'left_menu__openai_dashboard',
+      title: 'แดชบอร์ด OpenAI',
+      href: ROUTE_PATHS.OPENAI_DASHBOARD,
+      icon: AutoAwesome,
+      allowedRoles: [ROLES.SUPER_ADMIN]
     },
     // {
     //   id: 'left_menu__user_management',
@@ -198,14 +206,14 @@ export function useMenuItems() {
         PERMISSIONS.AWAITING_INVOICE_PAYMENT_VIEW,
         PERMISSIONS.PURCHASE_ORDER_PAYMENT_VIEW,
         PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW,
-        PERMISSIONS.CONTAINER_VIEW
+        PERMISSIONS.PURCHASE_ORDER_DELIVERY_VIEW
       ],
       children: [
         {
           id: 'left_menu__transport_trip',
           title: 'เที่ยวส่ง',
           href: ROUTE_PATHS.PURCHASE_ORDER_DELIVERY_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.CONTAINER_VIEW]
+          allowedPermission: [PERMISSIONS.PURCHASE_ORDER_DELIVERY_VIEW]
         },
         {
           id: 'left_menu__good_receipt_pending',

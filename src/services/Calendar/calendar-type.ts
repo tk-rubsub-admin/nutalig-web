@@ -16,6 +16,8 @@ export interface CalendarEventDto {
   location?: string | null;
   remark?: string | null;
   active?: boolean | null;
+  sourceModule?: string | null;
+  sourceId?: string | null;
 }
 
 export interface CreateMyCalendarEventRequest {

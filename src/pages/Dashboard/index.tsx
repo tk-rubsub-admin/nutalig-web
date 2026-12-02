@@ -72,8 +72,15 @@ const BAR_CHART_AREA = {
   width: '100%',
   height: '53%'
 };
-const CHART_CARD_SX = { backgroundColor: DASHBOARD_BRAND.ivory, border: `1px solid ${DASHBOARD_BRAND.sand}` };
-const CHART_LEGEND = { position: 'top', maxLines: 3, textStyle: { color: DASHBOARD_BRAND.charcoal } };
+const CHART_CARD_SX = {
+  backgroundColor: DASHBOARD_BRAND.ivory,
+  border: `1px solid ${DASHBOARD_BRAND.sand}`
+};
+const CHART_LEGEND = {
+  position: 'top',
+  maxLines: 3,
+  textStyle: { color: DASHBOARD_BRAND.charcoal }
+};
 const CHART_V_AXIS = {
   minValue: 0,
   textStyle: { color: DASHBOARD_BRAND.charcoal },
@@ -94,10 +101,12 @@ export default function Dashboard(): JSX.Element {
     };
   }, []);
   const [selectedMonths, setSelectedMonths] = useState(defaultSelectedMonths);
-  const [dateRange, setDateRange] = useState<Pick<DashboardDateRange, 'salesId' | 'procurementId'>>({
-    salesId: '',
-    procurementId: ''
-  });
+  const [dateRange, setDateRange] = useState<Pick<DashboardDateRange, 'salesId' | 'procurementId'>>(
+    {
+      salesId: '',
+      procurementId: ''
+    }
+  );
   const monthOptions = useMemo(() => {
     const formatter = new Intl.DateTimeFormat('th-TH', {
       month: 'long',
@@ -178,17 +187,19 @@ export default function Dashboard(): JSX.Element {
     [data?.metrics, role]
   );
   const trendCharts = useMemo(
-    () => (data?.trendCharts || []).filter((item) =>
-      canSee(item.visibleTo) &&
-      !(item.id === 'rfq-stage-progress' && item.title === 'dashboard.rfq.charts.salesFlow.title')
-    ),
+    () =>
+      (data?.trendCharts || []).filter(
+        (item) =>
+          canSee(item.visibleTo) &&
+          !(
+            item.id === 'rfq-stage-progress' &&
+            item.title === 'dashboard.rfq.charts.salesFlow.title'
+          )
+      ),
     [data?.trendCharts, role]
   );
   const selectedMonthVolumeChart = useMemo(
-    () =>
-      trendCharts
-        .find((item) => item.id === 'rfq-volume' && canSee(item.visibleTo)) ||
-      null,
+    () => trendCharts.find((item) => item.id === 'rfq-volume' && canSee(item.visibleTo)) || null,
     [trendCharts, role]
   );
   const selectedMonthVolumeChartData = useMemo(() => {
@@ -197,7 +208,11 @@ export default function Dashboard(): JSX.Element {
     }
 
     return [
-      ['Month', ...selectedMonthVolumeChart.series.map((series) => series.name), { role: 'annotation' }],
+      [
+        'Month',
+        ...selectedMonthVolumeChart.series.map((series) => series.name),
+        { role: 'annotation' }
+      ],
       ...selectedMonthVolumeChart.labels.map((label, index) => {
         const values = selectedMonthVolumeChart.series.map((series) => series.data[index] || 0);
         const total = values.reduce((sum, value) => sum + value, 0);
@@ -209,35 +224,50 @@ export default function Dashboard(): JSX.Element {
     ];
   }, [selectedMonthVolumeChart]);
   const purchaseOrderCountChart = useMemo(
-    () => data?.purchaseOrderCountChart && canSee(data.purchaseOrderCountChart.visibleTo)
-      ? data.purchaseOrderCountChart
-      : null,
+    () =>
+      data?.purchaseOrderCountChart && canSee(data.purchaseOrderCountChart.visibleTo)
+        ? data.purchaseOrderCountChart
+        : null,
     [data?.purchaseOrderCountChart, role]
   );
   const acceptWorkDurationChart = useMemo(
-    () => (data?.acceptWorkDurationChart && canSee(data.acceptWorkDurationChart.visibleTo) ? data.acceptWorkDurationChart : null),
+    () =>
+      data?.acceptWorkDurationChart && canSee(data.acceptWorkDurationChart.visibleTo)
+        ? data.acceptWorkDurationChart
+        : null,
     [data?.acceptWorkDurationChart, role]
+  );
+  const quoteDurationChart = useMemo(
+    () =>
+      data?.quoteDurationChart && canSee(data.quoteDurationChart.visibleTo)
+        ? data.quoteDurationChart
+        : null,
+    [data?.quoteDurationChart, role]
   );
   const supplierQuoteDurationChart = useMemo(
     () =>
-    (data?.supplierQuoteDurationChart && canSee(data.supplierQuoteDurationChart.visibleTo)
-      ? data.supplierQuoteDurationChart
-      : null),
+      data?.supplierQuoteDurationChart && canSee(data.supplierQuoteDurationChart.visibleTo)
+        ? data.supplierQuoteDurationChart
+        : null,
     [data?.supplierQuoteDurationChart, role]
   );
   const salesCountChart = useMemo(
-    () => (data?.salesCountChart && canSee(data.salesCountChart.visibleTo) ? data.salesCountChart : null),
+    () =>
+      data?.salesCountChart && canSee(data.salesCountChart.visibleTo) ? data.salesCountChart : null,
     [data?.salesCountChart, role]
   );
   const procurementKpiChart = useMemo(
-    () => (data?.procurementKpiChart && canSee(data.procurementKpiChart.visibleTo) ? data.procurementKpiChart : null),
+    () =>
+      data?.procurementKpiChart && canSee(data.procurementKpiChart.visibleTo)
+        ? data.procurementKpiChart
+        : null,
     [data?.procurementKpiChart, role]
   );
   const customerTypeCountChart = useMemo(
     () =>
-    (data?.customerTypeCountChart && canSee(data.customerTypeCountChart.visibleTo)
-      ? data.customerTypeCountChart
-      : null),
+      data?.customerTypeCountChart && canSee(data.customerTypeCountChart.visibleTo)
+        ? data.customerTypeCountChart
+        : null,
     [data?.customerTypeCountChart, role]
   );
   const distributionCharts = useMemo(
@@ -333,7 +363,9 @@ export default function Dashboard(): JSX.Element {
                   <MenuItem
                     key={option.value}
                     value={option.value}
-                    disabled={option.value > selectedMonths.to || option.value < earliestStartMonth}>
+                    disabled={
+                      option.value > selectedMonths.to || option.value < earliestStartMonth
+                    }>
                     {option.label}
                   </MenuItem>
                 ))}
@@ -437,7 +469,9 @@ export default function Dashboard(): JSX.Element {
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <Button
                   variant="contained"
-                  startIcon={isFetching ? <CircularProgress size={18} color="inherit" /> : <Search />}
+                  startIcon={
+                    isFetching ? <CircularProgress size={18} color="inherit" /> : <Search />
+                  }
                   disabled={isFetching}
                   onClick={() => setAppliedRange({ ...selectedMonthRange })}>
                   {t('dashboard.filters.viewData')}
@@ -527,7 +561,9 @@ export default function Dashboard(): JSX.Element {
           .map((chart) => (
             <Grid item xs={12} lg={6} key={chart.id}>
               <Wrapper sx={CHART_CARD_SX}>
-                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(chart.title)}</Typography>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(chart.title)}
+                </Typography>
                 <Chart
                   chartType="LineChart"
                   width="100%"
@@ -563,7 +599,9 @@ export default function Dashboard(): JSX.Element {
           <Grid item xs={12} lg={6} key={selectedMonthVolumeChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
               <Box sx={{ height: BAR_CHART_HEADER_HEIGHT }}>
-                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(selectedMonthVolumeChart.title)}</Typography>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(selectedMonthVolumeChart.title)}
+                </Typography>
               </Box>
               <Chart
                 chartType="ColumnChart"
@@ -620,7 +658,11 @@ export default function Dashboard(): JSX.Element {
                 height={BAR_CHART_HEIGHT}
                 loader={chartLoader}
                 data={[
-                  ['Month', purchaseOrderCountChart.series[0]?.name || 'จำนวน PO', { role: 'annotation' }],
+                  [
+                    'Month',
+                    purchaseOrderCountChart.series[0]?.name || 'จำนวน PO',
+                    { role: 'annotation' }
+                  ],
                   ...purchaseOrderCountChart.labels.map((label, index) => {
                     const value = purchaseOrderCountChart.series[0]?.data[index] || 0;
                     const month = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(label);
@@ -661,7 +703,9 @@ export default function Dashboard(): JSX.Element {
           <Grid item xs={12} lg={6} key={acceptWorkDurationChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
               <Box sx={{ height: BAR_CHART_HEADER_HEIGHT }}>
-                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(acceptWorkDurationChart.title)}</Typography>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(acceptWorkDurationChart.title)}
+                </Typography>
               </Box>
               <Chart
                 chartType="ColumnChart"
@@ -701,11 +745,57 @@ export default function Dashboard(): JSX.Element {
             </Wrapper>
           </Grid>
         ) : null}
+        {quoteDurationChart ? (
+          <Grid item xs={12} lg={6} key={quoteDurationChart.id}>
+            <Wrapper sx={CHART_CARD_SX}>
+              <Box sx={{ height: BAR_CHART_HEADER_HEIGHT }}>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(quoteDurationChart.title)}
+                </Typography>
+              </Box>
+              <Chart
+                chartType="ColumnChart"
+                width="100%"
+                height={BAR_CHART_HEIGHT}
+                loader={chartLoader}
+                data={buildMonthlyBarData(
+                  quoteDurationChart.labels,
+                  quoteDurationChart.series,
+                  translateLabel
+                )}
+                options={{
+                  backgroundColor: 'transparent',
+                  legend: CHART_LEGEND,
+                  colors: quoteDurationChart.series.map(getDashboardSeriesColor),
+                  isStacked: false,
+                  chartArea: BAR_CHART_AREA,
+                  hAxis: {
+                    textStyle: { color: DASHBOARD_BRAND.charcoal },
+                    slantedText: true,
+                    slantedTextAngle: 30
+                  },
+                  annotations: {
+                    alwaysOutside: true,
+                    stem: { color: 'transparent' },
+                    textStyle: {
+                      color: DASHBOARD_BRAND.charcoal,
+                      fontSize: 12,
+                      bold: true
+                    }
+                  },
+                  vAxis: CHART_V_AXIS
+                }}
+              />
+            </Wrapper>
+          </Grid>
+        ) : null}
         {supplierQuoteDurationChart ? (
           <Grid item xs={12} lg={6} key={supplierQuoteDurationChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
               <Box sx={{ height: BAR_CHART_HEADER_HEIGHT }}>
-                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(supplierQuoteDurationChart.title)}</Typography>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(supplierQuoteDurationChart.title)}
+                </Typography>
               </Box>
               <Chart
                 chartType="ColumnChart"
@@ -749,7 +839,9 @@ export default function Dashboard(): JSX.Element {
           <Grid item xs={12} lg={6} key={procurementKpiChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
               <Box sx={{ height: BAR_CHART_HEADER_HEIGHT }}>
-                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(procurementKpiChart.title)}</Typography>
+                <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                  {translateLabel(procurementKpiChart.title)}
+                </Typography>
                 <Typography
                   variant="body2"
                   title={translateLabel(procurementKpiChart.subtitle)}
@@ -786,7 +878,10 @@ export default function Dashboard(): JSX.Element {
                     slantedTextAngle: 45
                   },
                   vAxis: { ...CHART_V_AXIS, format: '0' },
-                  annotations: { alwaysOutside: true, textStyle: { color: DASHBOARD_BRAND.charcoal } }
+                  annotations: {
+                    alwaysOutside: true,
+                    textStyle: { color: DASHBOARD_BRAND.charcoal }
+                  }
                 }}
               />
             </Wrapper>
@@ -795,7 +890,9 @@ export default function Dashboard(): JSX.Element {
         {salesCountChart ? (
           <Grid item xs={12} lg={6} key={salesCountChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
-              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(salesCountChart.title)}</Typography>
+              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                {translateLabel(salesCountChart.title)}
+              </Typography>
               <Chart
                 chartType="ColumnChart"
                 width="100%"
@@ -803,12 +900,16 @@ export default function Dashboard(): JSX.Element {
                 loader={chartLoader}
                 data={buildMonthlyBarData(
                   salesCountChart.items.map((item) => item.label),
-                  salesCountChart.series || [{ name: 'Count', data: salesCountChart.items.map((item) => item.value) }]
+                  salesCountChart.series || [
+                    { name: 'Count', data: salesCountChart.items.map((item) => item.value) }
+                  ]
                 )}
                 options={{
                   backgroundColor: 'transparent',
                   legend: CHART_LEGEND,
-                  colors: (salesCountChart.series || [{ name: 'Count', data: [] }]).map(getDashboardSeriesColor),
+                  colors: (salesCountChart.series || [{ name: 'Count', data: [] }]).map(
+                    getDashboardSeriesColor
+                  ),
                   isStacked: false,
                   chartArea: {
                     left: 48,
@@ -844,7 +945,9 @@ export default function Dashboard(): JSX.Element {
         {customerTypeCountChart ? (
           <Grid item xs={12} lg={6} key={customerTypeCountChart.id}>
             <Wrapper sx={CHART_CARD_SX}>
-              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(customerTypeCountChart.title)}</Typography>
+              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                {translateLabel(customerTypeCountChart.title)}
+              </Typography>
               <Chart
                 chartType="ColumnChart"
                 width="100%"
@@ -852,12 +955,16 @@ export default function Dashboard(): JSX.Element {
                 loader={chartLoader}
                 data={buildMonthlyBarData(
                   customerTypeCountChart.items.map((item) => item.label),
-                  customerTypeCountChart.series || [{ name: 'Count', data: customerTypeCountChart.items.map((item) => item.value) }]
+                  customerTypeCountChart.series || [
+                    { name: 'Count', data: customerTypeCountChart.items.map((item) => item.value) }
+                  ]
                 )}
                 options={{
                   backgroundColor: 'transparent',
                   legend: CHART_LEGEND,
-                  colors: (customerTypeCountChart.series || [{ name: 'Count', data: [] }]).map(getDashboardSeriesColor),
+                  colors: (customerTypeCountChart.series || [{ name: 'Count', data: [] }]).map(
+                    getDashboardSeriesColor
+                  ),
                   isStacked: false,
                   chartArea: {
                     left: 48,
@@ -893,23 +1000,34 @@ export default function Dashboard(): JSX.Element {
         {distributionCharts.map((chart) => (
           <Grid item xs={12} lg={6} key={chart.id}>
             <Wrapper sx={CHART_CARD_SX}>
-              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>{translateLabel(chart.title)}</Typography>
+              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                {translateLabel(chart.title)}
+              </Typography>
               <Chart
                 chartType="PieChart"
                 width="100%"
                 height="280px"
                 loader={chartLoader}
-                data={[['Category', 'Count'], ...chart.items.map((item) => [translateLabel(item.label), item.value])]}
+                data={[
+                  ['Category', 'Count'],
+                  ...chart.items.map((item) => [translateLabel(item.label), item.value])
+                ]}
                 options={{
                   backgroundColor: 'transparent',
                   pieHole: 0.58,
                   pieSliceText: 'value',
                   legend: { position: 'right', textStyle: { color: DASHBOARD_BRAND.charcoal } },
-                  colors: chart.items.map((item, index) => getDashboardCategoryColor(item.color, index)),
+                  colors: chart.items.map((item, index) =>
+                    getDashboardCategoryColor(item.color, index)
+                  ),
                   pieSliceBorderColor: DASHBOARD_BRAND.ivory,
                   pieResidueSliceColor: DASHBOARD_BRAND.sand,
                   slices: chart.items.map((item, index) => ({
-                    textStyle: { color: getDashboardSliceTextColor(getDashboardCategoryColor(item.color, index)) }
+                    textStyle: {
+                      color: getDashboardSliceTextColor(
+                        getDashboardCategoryColor(item.color, index)
+                      )
+                    }
                   })),
                   chartArea: {
                     left: 16,

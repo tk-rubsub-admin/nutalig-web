@@ -761,6 +761,20 @@
         "acceptWorkDurationPercentile": {
           "title": "Median / P90 accept time",
           "subtitle": "Use this to spot accept-time outliers by day"
+        },
+        "quoteDuration": {
+          "title": "Price received time distribution",
+          "subtitle": "Count RFQs by time from the first NEW to the first QUOTED status excluding weekends and holidays",
+          "buckets": {
+            "lt1h": "Less than 1 hour",
+            "lte3h": "Within 3 hours",
+            "lte6h": "Within 6 hours",
+            "lte1d": "Within 1 day",
+            "lte2d": "Within 2 days",
+            "lte3d": "Within 3 days",
+            "gt3d": "More than 3 days",
+            "remaining": "Not yet quoted"
+          }
         }
       },
       "queues": {

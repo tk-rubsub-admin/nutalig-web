@@ -8,6 +8,7 @@ export const ROUTE_PATHS = Object.freeze({
   ROOT: '/',
   VIEW_ORDER: '/view-order',
   DASHBOARD: '/dashboard',
+  OPENAI_DASHBOARD: '/openai-dashboard',
   SALES_DASHBOARD: '/sales-dashboard',
   LOGIN: '/login',
   LINE_REGISTER: '/line-register',
@@ -137,6 +138,11 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
   {
     path: ROUTE_PATHS.DASHBOARD,
     component: lazy(() => import('./pages/Dashboard' /* webpackChunkName: "app" */))
+  },
+  {
+    path: ROUTE_PATHS.OPENAI_DASHBOARD,
+    component: lazy(() => import('./pages/OpenAiDashboard' /* webpackChunkName: "app" */)),
+    allowedRoles: [ROLES.SUPER_ADMIN]
   },
   {
     path: ROUTE_PATHS.SALES_DASHBOARD,
@@ -404,7 +410,7 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
     component: lazy(
       () => import('./pages/PurchaseOrderDeliveryManagement' /* webpackChunkName: "app" */)
     ),
-    requiredPermissions: [PERMISSIONS.CONTAINER_VIEW]
+    requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_DELIVERY_VIEW]
   },
   {
     path: ROUTE_PATHS.PURCHASE_ORDER_PRODUCTION_CALENDAR,

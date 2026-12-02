@@ -180,7 +180,9 @@ function createEmptyForm(
     installmentNo: schedule ? String(schedule.installmentNo) : '',
     paymentDate: nowForInput(),
     amount: scheduleAmount > 0 ? String(Math.min(scheduleAmount, availableAmount)) : '',
-    amountThb: '',
+    amountThb: currency === 'THB' && scheduleAmount > 0
+      ? String(Math.min(scheduleAmount, availableAmount))
+      : '',
     exchangeRate: currency === 'THB' ? '1' : '',
     paymentMethod: 'TRANSFER',
     transferReference: '',
@@ -190,6 +192,15 @@ function createEmptyForm(
     chequeBranch: '',
     remark: ''
   };
+}
+
+function calculatePaymentAmountThb(amount: string, exchangeRate: string, currency?: string | null): string {
+  const amountValue = Number(amount || 0);
+  const rateValue = currency === 'THB' ? 1 : Number(exchangeRate || 0);
+  if (!Number.isFinite(amountValue) || amountValue <= 0 || !Number.isFinite(rateValue) || rateValue <= 0) {
+    return '';
+  }
+  return (amountValue * rateValue).toFixed(2);
 }
 
 function createEditForm(payment: PurchaseOrderPayment): PaymentFormState {
@@ -1291,7 +1302,20 @@ export default function PurchaseOrderPaymentSection({
                             remaining,
                             uninstructedAvailableAmount + Number(editingPayment?.amount || 0)
                           )
-                        )
+                        ),
+                        amountThb: purchaseOrder.currency === 'THB'
+                          ? String(Math.min(
+                            remaining,
+                            uninstructedAvailableAmount + Number(editingPayment?.amount || 0)
+                          ))
+                          : calculatePaymentAmountThb(
+                            String(Math.min(
+                              remaining,
+                              uninstructedAvailableAmount + Number(editingPayment?.amount || 0)
+                            )),
+                            previous.exchangeRate,
+                            purchaseOrder.currency
+                          )
                       }));
                     }}>
                     {schedules.map((schedule) => {
@@ -1396,6 +1420,19 @@ export default function PurchaseOrderPaymentSection({
                               instructionCapacity(selectedSchedule),
                               uninstructedAvailableAmount
                             )
+                          ),
+                        amountThb: instruction
+                          ? calculatePaymentAmountThb(
+                            String(Math.min(instructionRemaining(instruction), availableAmount)),
+                            instruction.exchangeRate == null
+                              ? previous.exchangeRate
+                              : String(instruction.exchangeRate),
+                            purchaseOrder.currency
+                          )
+                          : calculatePaymentAmountThb(
+                            String(Math.min(instructionCapacity(selectedSchedule), uninstructedAvailableAmount)),
+                            previous.exchangeRate,
+                            purchaseOrder.currency
                           )
                       }));
                     }}>
@@ -1474,7 +1511,14 @@ export default function PurchaseOrderPaymentSection({
                 }
                 onFocus={() => setIsPaymentAmountFocused(true)}
                 onBlur={() => setIsPaymentAmountFocused(false)}
-                onChange={(event) => updateForm('amount', event.target.value.replace(/,/g, ''))}
+                onChange={(event) => {
+                  const amount = event.target.value.replace(/,/g, '');
+                  setForm((previous) => ({
+                    ...previous,
+                    amount,
+                    amountThb: calculatePaymentAmountThb(amount, previous.exchangeRate, purchaseOrder.currency)
+                  }));
+                }}
                 error={amountError}
                 InputLabelProps={{ shrink: true }}
                 inputProps={{ inputMode: 'decimal' }}
@@ -1501,7 +1545,18 @@ export default function PurchaseOrderPaymentSection({
                   label="อัตราแลกเปลี่ยนเป็น THB"
                   InputLabelProps={{ shrink: true }}
                   value={form.exchangeRate}
-                  onChange={(event) => updateForm('exchangeRate', event.target.value)}
+                  onChange={(event) => {
+                    const exchangeRate = event.target.value;
+                    setForm((previous) => ({
+                      ...previous,
+                      exchangeRate,
+                      amountThb: calculatePaymentAmountThb(
+                        previous.amount,
+                        exchangeRate,
+                        purchaseOrder.currency
+                      )
+                    }));
+                  }}
                   inputProps={{ min: 0.000001, step: 0.000001 }}
                   helperText={
                     isExchangeRateLoading

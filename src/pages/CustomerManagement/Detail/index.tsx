@@ -30,7 +30,7 @@ import { Page } from 'layout/LayoutRoute';
 import { useEffect, useMemo, useRef, useState, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { getCountry, getDistrict, getProvince, getSubDistrict } from 'services/Address/address-api';
 import {
@@ -119,6 +119,7 @@ export default function CustomerDetail(): JSX.Element {
   const theme = useTheme();
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
   const history = useHistory();
+  const location = useLocation();
   const params = useParams<CustomerParam>();
   const { t } = useTranslation();
   const [customer, setCustomer] = useState<Customer>();
@@ -141,6 +142,18 @@ export default function CustomerDetail(): JSX.Element {
     country: 'Thailand', email: '', phone: '', isDefault: false
   });
   const branchInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const handleBackToCustomerList = () => {
+    const returnToList = (location.state as any)?.returnToList;
+    if (returnToList?.pathname) {
+      history.push({
+        pathname: returnToList.pathname,
+        search: returnToList.search || ''
+      });
+      return;
+    }
+    history.push(ROUTE_PATHS.CUSTOMER_MANAGEMENT);
+  };
 
   const {
     data: customerData,
@@ -697,9 +710,7 @@ export default function CustomerDetail(): JSX.Element {
             fullWidth={isDownSm}
             variant="contained"
             className="btn-cool-grey"
-            onClick={() => {
-              history.push(ROUTE_PATHS.CUSTOMER_MANAGEMENT);
-            }}
+            onClick={handleBackToCustomerList}
             startIcon={<ArrowBackIos />}>
             {t('button.back')}
           </Button>
@@ -1326,9 +1337,7 @@ export default function CustomerDetail(): JSX.Element {
               fullWidth={isDownSm}
               variant="contained"
               className="btn-cool-grey"
-              onClick={() => {
-                history.push(ROUTE_PATHS.CUSTOMER_MANAGEMENT);
-              }}
+              onClick={handleBackToCustomerList}
               startIcon={<ArrowBackIos />}>
               {t('button.back')}
             </Button>

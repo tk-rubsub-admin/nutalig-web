@@ -206,7 +206,12 @@ export default function PurchaseOrderManagement(): JSX.Element {
   };
 
   const openDetail = (purchaseOrderNo: string) => {
-    history.push(ROUTE_PATHS.PURCHASE_ORDER_DETAIL.replace(':id', purchaseOrderNo));
+    history.push(ROUTE_PATHS.PURCHASE_ORDER_DETAIL.replace(':id', purchaseOrderNo), {
+      returnToList: {
+        pathname: location.pathname,
+        search: location.search
+      }
+    });
   };
 
   const rows = useMemo(() => {

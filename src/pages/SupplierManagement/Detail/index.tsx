@@ -27,7 +27,7 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { deleteSupplier, getSupplierById, updateSupplier } from 'services/Supplier/supplier-api';
 import {
@@ -108,12 +108,27 @@ export default function SupplierManagementDetail(): JSX.Element {
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
   const { t } = useTranslation();
   const history = useHistory();
+  const location = useLocation<{ returnToList?: { pathname: string; search?: string } }>();
   const { id } = useParams<{ id: string }>();
   const [supplier, setSupplier] = useState<Supplier | undefined>();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editValues, setEditValues] = useState<SupplierEditValues | null>(null);
+
+  const handleBackToSupplierList = () => {
+    const returnToList = location.state?.returnToList;
+
+    if (returnToList) {
+      history.push({
+        pathname: returnToList.pathname,
+        search: returnToList.search || ''
+      });
+      return;
+    }
+
+    history.push(ROUTE_PATHS.SUPPLIER_MANAGEMENT);
+  };
 
   const {
     data: supplierData,
@@ -188,7 +203,7 @@ export default function SupplierManagementDetail(): JSX.Element {
     try {
       await deleteSupplier(id);
       toast.success('ปิดใช้งาน Supplier สำเร็จ');
-      history.push(ROUTE_PATHS.SUPPLIER_MANAGEMENT);
+      handleBackToSupplierList();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'ลบ Supplier ไม่สำเร็จ');
     } finally {
@@ -232,7 +247,7 @@ export default function SupplierManagementDetail(): JSX.Element {
             variant="contained"
             className="btn-cool-grey"
             startIcon={<ArrowBackIos />}
-            onClick={() => history.push(ROUTE_PATHS.SUPPLIER_MANAGEMENT)}>
+            onClick={handleBackToSupplierList}>
             {t('button.back')}
           </Button>
           <Can permission={PERMISSIONS.SUPPLIER_EDIT}>
@@ -536,7 +551,7 @@ export default function SupplierManagementDetail(): JSX.Element {
                 fullWidth={isDownSm}
                 variant="contained"
                 className="btn-cool-grey"
-                onClick={() => history.push(ROUTE_PATHS.SUPPLIER_MANAGEMENT)}
+                onClick={handleBackToSupplierList}
                 startIcon={<ArrowBackIos />}>
                 {t('button.back')}
               </Button>

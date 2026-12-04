@@ -235,7 +235,12 @@ export default function QuotationManagement(): JSX.Element {
     };
 
     const openQuotationDetail = (quotationNo: string) => {
-        history.push(ROUTE_PATHS.QUOTATION_DETAIL.replace(':id', quotationNo));
+        history.push(ROUTE_PATHS.QUOTATION_DETAIL.replace(':id', quotationNo), {
+            returnToList: {
+                pathname: location.pathname,
+                search: location.search
+            }
+        });
     };
 
     const salesDropdownOptions = useMemo(() => salesOptions, [salesOptions]);
@@ -377,7 +382,7 @@ export default function QuotationManagement(): JSX.Element {
 
     return (
         <Page>
-            <PageTitle title={t('documentManagement.title') + t('documentManagement.quotation.title')} />
+            <PageTitle title="รายการใบเสนอราคา" />
             <Wrapper>
                 <Stack
                     direction={{ xs: 'column', sm: 'row' }}

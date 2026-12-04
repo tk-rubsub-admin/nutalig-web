@@ -49,7 +49,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { IoPencil } from 'react-icons/io5';
 import { useQuery } from 'react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { openDocumentPreview } from 'utils/documentPreview';
 import { getShippingMethodLabel, isSeaShippingMethod, SHIPPING_METHOD_LABELS } from 'utils/shipping';
@@ -267,6 +267,8 @@ function TabPanel({
 
 export default function QuotationDetail(): JSX.Element {
     const { id: quotationNo = '' } = useParams<{ id: string }>();
+    const history = useHistory();
+    const location = useLocation();
     const useStyles = makeStyles({
         tableHeader: {
             border: `2px solid ${BRAND_COLORS.sand}`,
@@ -324,7 +326,6 @@ export default function QuotationDetail(): JSX.Element {
 
     const classes = useStyles();
     const { t } = useTranslation();
-    const history = useHistory();
     const theme = useTheme();
     const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
     const [tab, setTab] = useState<'detail' | 'history'>('detail');
@@ -900,6 +901,18 @@ export default function QuotationDetail(): JSX.Element {
         setTab(value);
     };
 
+    const handleBackToQuotationList = () => {
+        const returnToList = (location.state as any)?.returnToList;
+        if (returnToList?.pathname) {
+            history.push({
+                pathname: returnToList.pathname,
+                search: returnToList.search || ''
+            });
+            return;
+        }
+        history.push(ROUTE_PATHS.QUOTATION_MANAGEMENT);
+    };
+
     return (
         <Page>
             <LoadingDialog open={isFetching || isActivityHistoryFetching || isUpdating} />
@@ -910,7 +923,7 @@ export default function QuotationDetail(): JSX.Element {
                 confirmText="ตกลง"
                 isShowCancelButton={false}
                 isShowConfirmButton
-                onConfirm={() => history.push(ROUTE_PATHS.QUOTATION_MANAGEMENT)}
+                onConfirm={handleBackToQuotationList}
             />
             <DocumentLanguageDialog
                 open={visibleQuotationLanguageDialog}
@@ -1009,7 +1022,7 @@ export default function QuotationDetail(): JSX.Element {
                         variant="contained"
                         className="btn-cool-grey"
                         startIcon={<ArrowBackIos />}
-                        onClick={() => history.push(ROUTE_PATHS.QUOTATION_MANAGEMENT)}>
+                        onClick={handleBackToQuotationList}>
                         {t('button.back')}
                     </Button>
                 </Stack>

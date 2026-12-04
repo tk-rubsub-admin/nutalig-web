@@ -124,11 +124,18 @@ export default function GoodReceiptList() {
     setPage(1);
     setFilter(defaultFilter);
   };
-  const openLink = (record: PurchaseOrderReceipt) =>
-    ROUTE_PATHS.GOOD_RECEIPT_DETAIL.replace(
+  const openLink = (record: PurchaseOrderReceipt) => ({
+    pathname: ROUTE_PATHS.GOOD_RECEIPT_DETAIL.replace(
       ':receiptNo',
       encodeURIComponent(record.receiptNo || '')
-    );
+    ),
+    state: {
+      returnToList: {
+        pathname: location.pathname,
+        search: location.search
+      }
+    }
+  });
   const records = query.data?.data.records || [];
   return (
     <Page>

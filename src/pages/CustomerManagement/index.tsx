@@ -43,11 +43,11 @@ import Paginate from 'components/Paginate';
 import { Wrapper, GridSearchSection, TextLineClamp } from 'components/Styled';
 import { useFormik } from 'formik';
 import { Page } from 'layout/LayoutRoute';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isMobileOnly } from 'react-device-detect';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { getSystemConfig } from 'services/Config/config-api';
 import { GROUP_CODE, SystemConfig } from 'services/Config/config-type';
@@ -57,10 +57,35 @@ import { getSales } from 'services/Sales/sales-api';
 import UploadDialog from 'dialogs/CustomerManagement/UploadDialog';
 import { formatNumber } from 'utils/utils';
 
-export default function CustomerManagement(): JSX.Element {
-  const CUSTOMER_ID_PREFIX = 'NTL-CUST-';
-  const CUSTOMER_ID_SUFFIX_LENGTH = 5;
+const CUSTOMER_ID_PREFIX = 'NTL-CUST-';
+const CUSTOMER_ID_SUFFIX_LENGTH = 5;
 
+const defaultCustomerFilter: SearchCustomerRequest = {
+  idEqual: '',
+  nameContain: '',
+  typeEqual: '',
+  tierEqual: '',
+  segmentEqual: '',
+  rankEqual: '',
+  areaEqual: '',
+  saleAccountEqual: ''
+};
+
+function customerFilterFromSearch(search: string): SearchCustomerRequest {
+  const params = new URLSearchParams(search);
+  return {
+    idEqual: params.get('idEqual') || '',
+    nameContain: params.get('nameContain') || '',
+    typeEqual: params.get('typeEqual') || '',
+    tierEqual: params.get('tierEqual') || '',
+    segmentEqual: params.get('segmentEqual') || '',
+    rankEqual: params.get('rankEqual') || '',
+    areaEqual: params.get('areaEqual') || '',
+    saleAccountEqual: params.get('saleAccountEqual') || ''
+  };
+}
+
+export default function CustomerManagement(): JSX.Element {
   const formatOrderTotalDisplay = (value?: number | null) => {
     const numericValue = Number(value || 0);
     return numericValue === 0 ? '' : formatNumber(numericValue);
@@ -108,10 +133,13 @@ export default function CustomerManagement(): JSX.Element {
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
   const { t } = useTranslation();
   const history = useHistory();
-  const [page, setPage] = useState<number>(1);
+  const location = useLocation();
+  const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const initialFilter = useMemo(() => customerFilterFromSearch(location.search), [location.search]);
+  const [page, setPage] = useState<number>(Number(params.get('page')) || 1);
   const [pages, setPages] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
-  const [customerFilter, setCustomerFilter] = useState<SearchCustomerRequest>({});
+  const [pageSize, setPageSize] = useState<number>(Number(params.get('pageSize')) || 10);
+  const [customerFilter, setCustomerFilter] = useState<SearchCustomerRequest>(initialFilter);
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedCustomerName, setSelectedCustomerName] = useState<string>('');
   const [openUploadDialog, setOpenUploadDialog] = useState(false);
@@ -152,16 +180,16 @@ export default function CustomerManagement(): JSX.Element {
   });
   const searchFormik = useFormik({
     initialValues: {
-      idSuffix: '',
-      nameContain: '',
-      typeEqual: '',
-      tierEqual: '',
-      segmentEqual: '',
-      rankEqual: '',
-      areaEqual: '',
-      salesAccount: ''
+      idSuffix: initialFilter.idEqual.replace(new RegExp(`^${CUSTOMER_ID_PREFIX}`, 'i'), ''),
+      nameContain: initialFilter.nameContain,
+      typeEqual: customerTypeList?.find((item) => item.code === initialFilter.typeEqual) || '',
+      tierEqual: customerTierList?.find((item) => item.code === initialFilter.tierEqual) || '',
+      segmentEqual: customerSegmentList?.find((item) => item.code === initialFilter.segmentEqual) || '',
+      rankEqual: initialFilter.rankEqual,
+      areaEqual: initialFilter.areaEqual,
+      salesAccount: initialFilter.saleAccountEqual || ''
     },
-    enableReinitialize: false,
+    enableReinitialize: true,
     onSubmit: (value) => {
       const normalizedSuffix = value.idSuffix.replace(/\D/g, '').slice(0, CUSTOMER_ID_SUFFIX_LENGTH);
       const updateObj = {
@@ -172,9 +200,30 @@ export default function CustomerManagement(): JSX.Element {
         segmentEqual: value.segmentEqual?.code || '',
         saleAccountEqual: value.salesAccount
       };
+      setPage(1);
       setCustomerFilter(updateObj);
     }
   });
+
+  useEffect(() => {
+    const nextParams = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    Object.entries(customerFilter).forEach(([key, value]) => {
+      if (value) nextParams.set(key, value);
+    });
+    const nextSearch = `?${nextParams.toString()}`;
+    if (nextSearch !== location.search) {
+      history.replace({ pathname: location.pathname, search: nextSearch });
+    }
+  }, [customerFilter, history, location.pathname, location.search, page, pageSize]);
+
+  const openCustomerDetail = (customerId: string) => {
+    history.push(`/customer/${customerId}`, {
+      returnToList: {
+        pathname: location.pathname,
+        search: location.search
+      }
+    });
+  };
   const handleDeleteCustomer = async () => {
     await deleteCustomer(selectedCustomer);
     setOpenDeleteDialog(false);
@@ -250,7 +299,7 @@ export default function CustomerManagement(): JSX.Element {
                     size="small"
                     variant="outlined"
                     startIcon={<Visibility />}
-                    onClick={() => history.push(`/customer/${cust.id}`)}>
+                    onClick={() => openCustomerDetail(cust.id)}>
                     {t('button.view')}
                   </Button>
                   <Button
@@ -325,7 +374,7 @@ export default function CustomerManagement(): JSX.Element {
               <IconButton
                 aria-label={t('button.view')}
                 color="primary"
-                onClick={() => history.push(`/customer/${cust.id}`)}>
+                onClick={() => openCustomerDetail(cust.id)}>
                 <Visibility fontSize="small" />
               </IconButton>
               <Can permission={PERMISSIONS.CUSTOMER_DELETE}>
@@ -410,7 +459,11 @@ export default function CustomerManagement(): JSX.Element {
             fullWidth={isDownSm}
             variant="contained"
             className="btn-amber-orange"
-            onClick={() => searchFormik.resetForm()}
+            onClick={() => {
+              searchFormik.resetForm();
+              setPage(1);
+              setCustomerFilter(defaultCustomerFilter);
+            }}
             startIcon={<DisabledByDefault />}>
             {t('button.clear')}
           </Button>

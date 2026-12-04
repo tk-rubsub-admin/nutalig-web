@@ -38,7 +38,6 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
 import { useHistory, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
-import config from 'config';
 import { searchCustomerByKeyword } from 'services/Customer/customer-api';
 import { Customer } from 'services/Customer/customer-type';
 import { getSystemConfig } from 'services/Config/config-api';
@@ -110,17 +109,6 @@ function getCustomerLabel(rfq: RFQRecord): string | null {
   return rfq.customer?.customerName || rfq.customer?.companyName || null;
 }
 
-function getDefaultRequestedDateStart(): string {
-  const lastMonthStart = dayjs().subtract(1, 'month').startOf('month');
-  const systemStartDate = config.systemStartDate ? dayjs(config.systemStartDate) : null;
-
-  if (systemStartDate?.isValid() && lastMonthStart.isBefore(systemStartDate, 'day')) {
-    return systemStartDate.startOf('day').format('YYYY-MM-DD');
-  }
-
-  return lastMonthStart.format('YYYY-MM-DD');
-}
-
 function createDefaultFilter(salesId = '', procurementId = '') {
   return {
     id: '',
@@ -135,8 +123,8 @@ function createDefaultFilter(salesId = '', procurementId = '') {
     productSubtype1: '',
     productMaterial: '',
     keyword: '',
-    requestedDateStart: getDefaultRequestedDateStart(),
-    requestedDateEnd: dayjs().endOf('month').format('YYYY-MM-DD')
+    requestedDateStart: '',
+    requestedDateEnd: ''
   };
 }
 

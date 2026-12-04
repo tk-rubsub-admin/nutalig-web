@@ -434,7 +434,8 @@ function buildRequestParams(
   filter: RFQManagementFilter,
   page: number,
   pageSize: number,
-  customerKeyword: string
+  customerKeyword: string,
+  preserveEmptySalesId = false
 ): string {
   const params = new URLSearchParams();
   params.set('page', String(page));
@@ -448,8 +449,10 @@ function buildRequestParams(
       return;
     }
 
-    if (typeof value === 'string' && value.trim()) {
-      params.set(key, value.trim());
+    if (typeof value === 'string') {
+      if (value.trim() || (key === 'salesId' && preserveEmptySalesId)) {
+        params.set(key, value.trim());
+      }
     }
   });
 
@@ -550,7 +553,7 @@ export default function RFQManagement(): ReactElement {
   const [filter, setFilter] = useState(initialFilter);
 
   useEffect(() => {
-    const search = buildRequestParams(filter, page, pageSize, customerKeyword);
+    const search = buildRequestParams(filter, page, pageSize, customerKeyword, isSalesRole);
     const nextSearch = search ? `?${search}` : '';
     if (nextSearch === location.search) {
       return;
@@ -561,7 +564,17 @@ export default function RFQManagement(): ReactElement {
       search: nextSearch,
       state: location.state
     });
-  }, [customerKeyword, filter, history, location.pathname, location.search, location.state, page, pageSize]);
+  }, [
+    customerKeyword,
+    filter,
+    history,
+    isSalesRole,
+    location.pathname,
+    location.search,
+    location.state,
+    page,
+    pageSize
+  ]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

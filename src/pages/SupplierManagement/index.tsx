@@ -32,11 +32,11 @@ import Paginate from 'components/Paginate';
 import { GridSearchSection, TextLineClamp, Wrapper } from 'components/Styled';
 import { useFormik } from 'formik';
 import { Page } from 'layout/LayoutRoute';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isMobileOnly } from 'react-device-detect';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { getSupplierList } from 'services/Supplier/supplier-api';
 import { SearchSupplierRequest, Supplier, SupplierContact } from 'services/Supplier/supplier-type';
@@ -50,6 +50,22 @@ const DEFAULT_SUPPLIER_FILTER: SearchSupplierRequest = {
   countryCodeEqual: '',
   contactNameContain: '',
   contactNumberContain: ''
+};
+
+const supplierFilterFromSearch = (search: string): SearchSupplierRequest => {
+  const params = new URLSearchParams(search);
+
+  return {
+    ...DEFAULT_SUPPLIER_FILTER,
+    idEqual: params.get('idEqual') || '',
+    nameContain: params.get('nameContain') || '',
+    supplierCodeEqual: params.get('supplierCodeEqual') || '',
+    supplierEmailContain: params.get('supplierEmailContain') || '',
+    statusEqual: params.get('statusEqual') || '',
+    countryCodeEqual: params.get('countryCodeEqual') || '',
+    contactNameContain: params.get('contactNameContain') || '',
+    contactNumberContain: params.get('contactNumberContain') || ''
+  };
 };
 
 export default function SupplierManagement(): JSX.Element {
@@ -66,10 +82,13 @@ export default function SupplierManagement(): JSX.Element {
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
   const { t } = useTranslation();
   const history = useHistory();
-  const [page, setPage] = useState<number>(1);
+  const location = useLocation();
+  const requestParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const initialFilter = useMemo(() => supplierFilterFromSearch(location.search), [location.search]);
+  const [page, setPage] = useState<number>(Number(requestParams.get('page')) || 1);
   const [pages, setPages] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
-  const [supplierFilter, setSupplierFilter] = useState<SearchSupplierRequest>(DEFAULT_SUPPLIER_FILTER);
+  const [pageSize, setPageSize] = useState<number>(Number(requestParams.get('pageSize')) || 10);
+  const [supplierFilter, setSupplierFilter] = useState<SearchSupplierRequest>(initialFilter);
 
   const {
     data: supplierList,
@@ -80,28 +99,42 @@ export default function SupplierManagement(): JSX.Element {
   });
 
   const searchFormik = useFormik({
-    initialValues: {
-      idEqual: '',
-      nameContain: '',
-      supplierCodeEqual: '',
-      supplierEmailContain: '',
-      contactNameContain: '',
-      contactNumberContain: ''
-    },
-    enableReinitialize: false,
+    initialValues: initialFilter,
+    enableReinitialize: true,
     onSubmit: (value) => {
       setSupplierFilter({
         ...DEFAULT_SUPPLIER_FILTER,
-        idEqual: value.idEqual,
-        nameContain: value.nameContain,
-        supplierCodeEqual: value.supplierCodeEqual,
-        supplierEmailContain: value.supplierEmailContain,
-        contactNameContain: value.contactNameContain,
-        contactNumberContain: value.contactNumberContain
+        ...value
       });
       setPage(1);
     }
   });
+
+  const openSupplierDetail = (supplierId: string) => {
+    history.push(`/supplier/${supplierId}`, {
+      returnToList: {
+        pathname: location.pathname,
+        search: location.search
+      }
+    });
+  };
+
+  useEffect(() => {
+    const nextParams = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+
+    Object.entries(supplierFilter).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        if (value.length > 0) nextParams.set(key, value.join(','));
+      } else if (value !== undefined && value !== null && String(value).trim() !== '') {
+        nextParams.set(key, String(value));
+      }
+    });
+
+    const nextSearch = `?${nextParams.toString()}`;
+    if (nextSearch !== location.search) {
+      history.replace({ pathname: location.pathname, search: nextSearch });
+    }
+  }, [history, location.pathname, location.search, page, pageSize, supplierFilter]);
 
   const getDefaultContact = (supplier: Supplier): SupplierContact | undefined =>
     supplier.contacts?.find((contact) => contact.isDefault) || supplier.contacts?.[0];
@@ -125,7 +158,7 @@ export default function SupplierManagement(): JSX.Element {
             hover
             id={`supplier__index-${supplier.id}`}
             key={supplier.id}
-            onClick={() => history.push(`/supplier/${supplier.id}`)}
+            onClick={() => openSupplierDetail(supplier.id)}
           >
             <TableCell align="left">
               <Stack spacing={0.5}>
@@ -179,7 +212,7 @@ export default function SupplierManagement(): JSX.Element {
           hover
           id={`supplier__index-${supplier.id}`}
           key={supplier.id}
-          onClick={() => history.push(`/supplier/${supplier.id}`)}
+          onClick={() => openSupplierDetail(supplier.id)}
         >
           <TableCell align="center">
             <TextLineClamp>
@@ -262,7 +295,7 @@ export default function SupplierManagement(): JSX.Element {
             className="btn-amber-orange"
             onClick={() => {
               searchFormik.resetForm();
-              setSupplierFilter(DEFAULT_SUPPLIER_FILTER);
+              setSupplierFilter({ ...DEFAULT_SUPPLIER_FILTER });
               setPage(1);
             }}
             startIcon={<DisabledByDefault />}

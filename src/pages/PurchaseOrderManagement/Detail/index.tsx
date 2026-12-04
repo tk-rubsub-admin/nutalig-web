@@ -76,7 +76,7 @@ import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { openDocumentPreview } from 'utils/documentPreview';
 import { getActivityHistory } from 'services/ActivityHistory/activity-history-api';
@@ -417,6 +417,7 @@ function milestoneActionLabel(event?: PurchaseOrderTimelineEvent): string {
 export default function PurchaseOrderDetail(): ReactElement {
   const { id } = useParams<PurchaseOrderDetailParams>();
   const history = useHistory();
+  const location = useLocation();
   const theme = useTheme();
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
   const { t } = useTranslation();
@@ -1717,7 +1718,17 @@ export default function PurchaseOrderDetail(): ReactElement {
             variant="contained"
             className="btn-cool-grey"
             startIcon={<ArrowBackIos />}
-            onClick={() => history.push(ROUTE_PATHS.PURCHASE_ORDER_MANAGEMENT)}>
+            onClick={() => {
+              const returnToList = (location.state as any)?.returnToList;
+              if (returnToList?.pathname) {
+                history.push({
+                  pathname: returnToList.pathname,
+                  search: returnToList.search || ''
+                });
+                return;
+              }
+              history.push(ROUTE_PATHS.PURCHASE_ORDER_MANAGEMENT);
+            }}>
             กลับ
           </Button>
         </Stack>

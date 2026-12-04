@@ -104,6 +104,18 @@ export function useMenuItems() {
           title: 'รอตั้งจ่าย (ใบสั่งซื้อ)',
           href: ROUTE_PATHS.PENDING_PURCHASE_ORDER_PAYMENTS,
           allowedPermission: [PERMISSIONS.PURCHASE_ORDER_PAYMENT_VIEW]
+        },
+        {
+          id: 'left_menu__invoice',
+          title: t('sidebar.documentManagement.invoice'),
+          href: ROUTE_PATHS.INVOICE_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.INVOICE_VIEW]
+        },
+        {
+          id: 'left_menu__receipt',
+          title: t('sidebar.documentManagement.receipt'),
+          href: ROUTE_PATHS.RECEIPT_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.INVOICE_VIEW]
         }
       ]
     },
@@ -286,42 +298,6 @@ export function useMenuItems() {
           title: 'Component Dictionary',
           href: ROUTE_PATHS.COMPONENT_DICTIONARY_MANAGEMENT,
           allowedPermission: [PERMISSIONS.COMPONENT_DICTIONARY_VIEW]
-        }
-      ]
-    },
-    {
-      id: 'left_menu__document_management',
-      title: 'เอกสาร',
-      icon: Task,
-      allowedPermission: [
-        PERMISSIONS.QUOTATION_VIEW,
-        PERMISSIONS.SALES_ORDER_VIEW,
-        PERMISSIONS.INVOICE_VIEW
-      ],
-      children: [
-        {
-          id: 'left_menu__quotation',
-          title: t('sidebar.documentManagement.quotation'),
-          href: ROUTE_PATHS.QUOTATION_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.QUOTATION_VIEW]
-        },
-        {
-          id: 'left_menu__sales_order',
-          title: t('sidebar.documentManagement.salesOrder'),
-          href: ROUTE_PATHS.SALE_ORDER_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.SALES_ORDER_VIEW]
-        },
-        {
-          id: 'left_menu__invoice',
-          title: t('sidebar.documentManagement.invoice'),
-          href: ROUTE_PATHS.INVOICE_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.INVOICE_VIEW]
-        },
-        {
-          id: 'left_menu__receipt',
-          title: t('sidebar.documentManagement.receipt'),
-          href: ROUTE_PATHS.RECEIPT_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.INVOICE_VIEW]
         }
       ]
     },

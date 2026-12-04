@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import toast from 'react-hot-toast';
 import ConfirmDialog from 'components/ConfirmDialog';
@@ -28,6 +28,7 @@ import LoadingDialog from 'components/LoadingDialog';
 import PageTitle from 'components/PageTitle';
 import { Wrapper } from 'components/Styled';
 import { Page } from 'layout/LayoutRoute';
+import { ROUTE_PATHS } from 'routes';
 import { getGoodReceipt, cancelGoodReceipt } from 'services/PurchaseOrder/good-receipt-api';
 
 const statusLabel = (status?: string | null) => (status === 'CANCELLED' ? 'ยกเลิก' : 'ยืนยันแล้ว');
@@ -37,6 +38,7 @@ const numberLabel = (value?: number | null) =>
 
 export default function GoodReceiptDetail() {
   const history = useHistory();
+  const location = useLocation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { receiptNo = '' } = useParams<{ receiptNo: string }>();
@@ -49,6 +51,17 @@ export default function GoodReceiptDetail() {
   );
 
   const receipt = data;
+  const handleBack = () => {
+    const returnToList = (location.state as any)?.returnToList;
+    if (returnToList?.pathname) {
+      history.push({
+        pathname: returnToList.pathname,
+        search: returnToList.search || ''
+      });
+      return;
+    }
+    history.push(ROUTE_PATHS.GOOD_RECEIPT_LIST);
+  };
   const handleCancel = async () => {
     setCancelling(true);
     try {
@@ -85,7 +98,7 @@ export default function GoodReceiptDetail() {
               ยกเลิกใบรับสินค้า
             </Button>
           ) : null}
-          <Button startIcon={<ArrowBack />} onClick={() => history.goBack()}>
+          <Button startIcon={<ArrowBack />} onClick={handleBack}>
             กลับ
           </Button>
         </Stack>

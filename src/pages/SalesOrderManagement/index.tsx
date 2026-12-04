@@ -6,6 +6,7 @@ import {
   CircularProgress,
   Grid,
   IconButton,
+  InputAdornment,
   MenuItem,
   Stack,
   Table,
@@ -111,6 +112,22 @@ const defaultFilter: SearchSalesOrderRequestV1 = {
 };
 
 const SCREEN_CODE = 'SALE_ORDER_LIST';
+const SALES_ORDER_NO_PREFIX = 'NTL-SO2026';
+
+function normalizeSalesOrderNo(value?: string | null): string {
+  const normalized = value?.trim() || '';
+  if (!normalized) return '';
+  return normalized.toUpperCase().startsWith(SALES_ORDER_NO_PREFIX)
+    ? normalized
+    : `${SALES_ORDER_NO_PREFIX}${normalized}`;
+}
+
+function salesOrderNoInputValue(value?: string | null): string {
+  const normalized = value?.trim() || '';
+  return normalized.toUpperCase().startsWith(SALES_ORDER_NO_PREFIX)
+    ? normalized.slice(SALES_ORDER_NO_PREFIX.length)
+    : normalized;
+}
 
 function salesOrderFilterFromSearch(search: string, defaultFilter: SearchSalesOrderRequestV1) {
   const params = new URLSearchParams(search);
@@ -173,6 +190,10 @@ export default function SalesOrderManagement(): ReactElement {
   const [pageSize, setPageSize] = useState(Number(params.get('pageSize')) || 10);
   const [filter, setFilter] = useState<SearchSalesOrderRequestV1>(initialFilter);
   const [isExporting, setIsExporting] = useState(false);
+  const searchFormInitialFilter = useMemo(
+    () => ({ ...initialFilter, salesOrderNo: salesOrderNoInputValue(initialFilter.salesOrderNo) }),
+    [initialFilter]
+  );
 
   useEffect(() => {
     const nextParams = new URLSearchParams();
@@ -212,7 +233,12 @@ export default function SalesOrderManagement(): ReactElement {
 
   const canShowField = (fieldCode: keyof SearchSalesOrderRequestV1) => visibleFieldCodes.has(fieldCode);
   const openSalesOrderDetail = (salesOrderNo: string) => {
-    history.push(ROUTE_PATHS.SALE_ORDER_DETAIL.replace(':id', salesOrderNo));
+    history.push(ROUTE_PATHS.SALE_ORDER_DETAIL.replace(':id', salesOrderNo), {
+      returnToList: {
+        pathname: location.pathname,
+        search: location.search
+      }
+    });
   };
   const salesDropdownOptions = useMemo(() => {
     if (!isSalesRole || !currentSalesId) {
@@ -252,11 +278,11 @@ export default function SalesOrderManagement(): ReactElement {
   );
 
   const searchFormik = useFormik<SearchSalesOrderRequestV1>({
-    initialValues: initialFilter,
+    initialValues: searchFormInitialFilter,
     enableReinitialize: true,
     onSubmit: (values) => {
       const nextFilter: SearchSalesOrderRequestV1 = {
-        salesOrderNo: canShowField('salesOrderNo') ? values.salesOrderNo?.trim() || '' : '',
+        salesOrderNo: canShowField('salesOrderNo') ? normalizeSalesOrderNo(values.salesOrderNo) : '',
         docDateStart: canShowField('docDateStart') ? values.docDateStart || '' : '',
         docDateEnd: canShowField('docDateEnd') ? values.docDateEnd || '' : '',
         customerId: canShowField('customerId') ? values.customerId?.trim() || '' : '',
@@ -528,6 +554,9 @@ export default function SalesOrderManagement(): ReactElement {
                 name="salesOrderNo"
                 value={searchFormik.values.salesOrderNo}
                 onChange={searchFormik.handleChange}
+                InputProps={{
+                  startAdornment: <InputAdornment position="start">{SALES_ORDER_NO_PREFIX}</InputAdornment>
+                }}
                 InputLabelProps={{ shrink: true }}
               />
             </GridTextField>

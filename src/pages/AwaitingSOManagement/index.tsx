@@ -222,7 +222,12 @@ export default function AwaitingSalesOrderManagement(): ReactElement {
     const canShowField = (fieldCode: keyof SearchSalesOrderRequestV1) =>
         visibleFieldCodes.has(fieldCode);
     const openSalesOrderDetail = (salesOrderNo: string) => {
-        history.push(ROUTE_PATHS.SALE_ORDER_DETAIL.replace(':id', salesOrderNo));
+        history.push(ROUTE_PATHS.SALE_ORDER_DETAIL.replace(':id', salesOrderNo), {
+            returnToList: {
+                pathname: location.pathname,
+                search: location.search
+            }
+        });
     };
     const openPurchaseOrderCreate = (salesOrderNo: string) => {
         window.open(

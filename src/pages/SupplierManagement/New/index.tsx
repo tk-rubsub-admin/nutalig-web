@@ -1,5 +1,6 @@
-import { ArrowBackIos, Cancel, Delete, PersonAdd, Save } from '@mui/icons-material';
+import { ArrowBackIos, Cancel, Delete, DeleteOutline, PersonAdd, Save } from '@mui/icons-material';
 import {
+  Autocomplete,
   Button,
   Checkbox,
   FormControlLabel,
@@ -22,13 +23,14 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
+import { useQuery } from 'react-query';
 import { ROUTE_PATHS } from 'routes';
-import { createNewSupplier } from 'services/Supplier/supplier-api';
-import {
-  CreateSupplierRequest,
-  CreateSupplierResponse
-} from 'services/Supplier/supplier-type';
+import { getProductFamilies } from 'services/Product/product-api';
+import { ProductFamily, ProductMaterial } from 'services/Product/product-type';
+import { addSupplierMaterialCapabilities, createNewSupplier } from 'services/Supplier/supplier-api';
+import { CreateSupplierRequest } from 'services/Supplier/supplier-type';
 import * as Yup from 'yup';
+import { ShoppingBasket } from 'lucide-react';
 
 interface SupplierContactFormValue {
   contactName: string;
@@ -36,6 +38,20 @@ interface SupplierContactFormValue {
   wechat: string;
   isDefault: boolean;
 }
+
+interface SupplierCapabilityFormValue {
+  productFamilyCode: string;
+  productSubtype1Code: string;
+  productMaterialCodes: string[];
+}
+
+const getProductFamilyLabel = (family: ProductFamily): string =>
+  [family.nameTh, family.nameEn].filter(Boolean).join(' (') +
+  (family.nameTh && family.nameEn ? ')' : '') || family.code;
+
+const getProductMaterialLabel = (material: ProductMaterial): string =>
+  [material.nameTh, material.nameEn].filter(Boolean).join(' (') +
+  (material.nameTh && material.nameEn ? ')' : '') || material.code;
 
 const DEFAULT_CONTACT: SupplierContactFormValue = {
   contactName: '',
@@ -53,6 +69,11 @@ export default function SupplierManagementNew(): JSX.Element {
   const [title, setTitle] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [visibleConfirmationDialog, setVisibleConfirmationDialog] = useState(false);
+  const { data: productFamilies = [], isFetching: isProductFamiliesFetching } = useQuery<ProductFamily[]>(
+    'supplier-create-product-families',
+    getProductFamilies,
+    { refetchOnWindowFocus: false }
+  );
 
   const formik = useFormik({
     initialValues: {
@@ -70,7 +91,8 @@ export default function SupplierManagementNew(): JSX.Element {
       detailAddress: '',
       postalCode: '',
       additional: '',
-      contacts: [DEFAULT_CONTACT]
+      contacts: [DEFAULT_CONTACT],
+      capabilities: [] as SupplierCapabilityFormValue[]
     },
     validationSchema: Yup.object().shape({
       supplierName: Yup.string().trim().required(t('supplierManagement.validation.supplierName')),
@@ -90,9 +112,14 @@ export default function SupplierManagementNew(): JSX.Element {
               .required(t('supplierManagement.validation.contactNumber'))
           })
         )
-        .min(1, t('supplierManagement.validation.contactMin'))
+        .min(1, t('supplierManagement.validation.contactMin')),
+      capabilities: Yup.array().of(
+        Yup.object().shape({
+          productFamilyCode: Yup.string().required('กรุณาเลือก Product Family')
+        })
+      )
     }),
-    onSubmit: (values, actions) => {
+    onSubmit: async (values, actions) => {
       actions.setSubmitting(true);
 
       const contacts = values.contacts
@@ -122,16 +149,33 @@ export default function SupplierManagementNew(): JSX.Element {
         contacts
       };
 
-      toast
-        .promise(createNewSupplier(request), {
-          loading: t('toast.loading'),
-          success: (response: CreateSupplierResponse) => {
-            history.push(ROUTE_PATHS.SUPPLIER_DETAIL.replace(':id', response.data.id));
-            return t('supplierManagement.message.createSuccess');
-          },
-          error: () => t('supplierManagement.message.createFailed')
-        })
-        .finally(() => actions.setSubmitting(false));
+      try {
+        const response = await toast.promise(
+          (async () => {
+            const createdSupplier = await createNewSupplier(request);
+            const selectedCapabilities = values.capabilities
+              .filter((capability) => capability.productFamilyCode)
+              .map((capability) => ({
+                productFamilyCode: capability.productFamilyCode,
+                productSubtype1Code: capability.productSubtype1Code || null,
+                productMaterialCode: capability.productMaterialCodes
+              }));
+            if (selectedCapabilities.length > 0) {
+              await addSupplierMaterialCapabilities(createdSupplier.data.id, selectedCapabilities);
+            }
+            return createdSupplier;
+          })(),
+          {
+            loading: t('toast.loading'),
+            success: t('supplierManagement.message.createSuccess'),
+            error: () => t('supplierManagement.message.createFailed')
+          }
+        );
+        history.push(ROUTE_PATHS.SUPPLIER_DETAIL.replace(':id', response.data.id));
+      } catch (_error) {
+      } finally {
+        actions.setSubmitting(false);
+      }
     }
   });
 
@@ -416,7 +460,7 @@ export default function SupplierManagementNew(): JSX.Element {
                             }
                             error={Boolean(
                               formik.touched.contacts?.[index]?.contactName &&
-                                (formik.errors.contacts as any)?.[index]?.contactName
+                              (formik.errors.contacts as any)?.[index]?.contactName
                             )}
                             helperText={
                               formik.touched.contacts?.[index]?.contactName &&
@@ -440,7 +484,7 @@ export default function SupplierManagementNew(): JSX.Element {
                             }
                             error={Boolean(
                               formik.touched.contacts?.[index]?.contactNumber &&
-                                (formik.errors.contacts as any)?.[index]?.contactNumber
+                              (formik.errors.contacts as any)?.[index]?.contactNumber
                             )}
                             helperText={
                               formik.touched.contacts?.[index]?.contactNumber &&
@@ -488,6 +532,142 @@ export default function SupplierManagementNew(): JSX.Element {
                     </Paper>
                   </Grid>
                 ))}
+              </Grid>
+            )}
+          </FieldArray>
+        </Wrapper>
+
+        <Wrapper>
+          <FieldArray name="capabilities">
+            {({ push, remove }) => (
+              <Grid container spacing={2}>
+                <Grid item xs={12}>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1}
+                    useFlexGap
+                    sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
+                    <Typography variant="subtitle1" fontWeight={600}>
+                      Supplier Capabilities
+                    </Typography>
+                    <Button
+                      variant="contained"
+                      startIcon={<ShoppingBasket />}
+                      onClick={() => push({ productFamilyCode: '', productSubtype1Code: '', productMaterialCodes: [] })}>
+                      เพิ่ม Product Family
+                    </Button>
+                  </Stack>
+                </Grid>
+                {(() => {
+                  const groups: Array<{ familyCode: string; indexes: number[] }> = [];
+                  formik.values.capabilities.forEach((capability, index) => {
+                    const group = groups.find((item) => item.familyCode === capability.productFamilyCode);
+                    if (group && capability.productFamilyCode) group.indexes.push(index);
+                    else groups.push({ familyCode: capability.productFamilyCode || `__new-${index}`, indexes: [index] });
+                  });
+                  const selectedFamilyCodes = formik.values.capabilities
+                    .map((capability) => capability.productFamilyCode)
+                    .filter(Boolean);
+
+                  return groups.map((group) => {
+                    const firstIndex = group.indexes[0];
+                    const familyCode = formik.values.capabilities[firstIndex].productFamilyCode;
+                    const selectedFamily = productFamilies.find((family) => family.code === familyCode);
+                    const materials = selectedFamily?.materialList || selectedFamily?.productMaterialList || [];
+                    return (
+                      <Grid item xs={12} key={`capability-family-${group.familyCode}`}>
+                        <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ mb: 1.5 }}>
+                            <Autocomplete
+                              fullWidth
+                              options={productFamilies.filter((family) =>
+                                family.code === familyCode || !selectedFamilyCodes.includes(family.code)
+                              )}
+                              loading={isProductFamiliesFetching}
+                              value={selectedFamily || null}
+                              getOptionLabel={getProductFamilyLabel}
+                              isOptionEqualToValue={(option, value) => option.code === value.code}
+                              onChange={(_event, family) => {
+                                group.indexes.forEach((index) => formik.setFieldValue(
+                                  `capabilities.${index}`,
+                                  { productFamilyCode: family?.code || '', productSubtype1Code: '', productMaterialCodes: [] }
+                                ));
+                              }}
+                              renderInput={(params) => (
+                                <TextField {...params} required label="Product Family" InputLabelProps={{ shrink: true }} />
+                              )}
+                              sx={{ maxWidth: { sm: 520 } }}
+                            />
+                            {selectedFamily ? (
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => push({ productFamilyCode: familyCode, productSubtype1Code: '', productMaterialCodes: [] })}>
+                                เพิ่ม Subtype1
+                              </Button>
+                            ) : null}
+                          </Stack>
+                          <Stack spacing={1}>
+                            {group.indexes.map((index) => {
+                              const capability = formik.values.capabilities[index];
+                              const subtypeOptions = selectedFamily?.subtype1List || [];
+                              const selectedSubtypeCodes = group.indexes
+                                .filter((rowIndex) => rowIndex !== index)
+                                .map((rowIndex) => formik.values.capabilities[rowIndex].productSubtype1Code)
+                                .filter(Boolean);
+                              return (
+                                <Grid container spacing={1.5} alignItems="center" key={`capability-row-${index}`}>
+                                  <Grid item xs={12} sm={4}>
+                                    <Autocomplete
+                                      options={subtypeOptions.filter((subtype) =>
+                                        subtype.code === capability.productSubtype1Code
+                                        || !selectedSubtypeCodes.includes(subtype.code)
+                                      )}
+                                      value={subtypeOptions.find((subtype) => subtype.code === capability.productSubtype1Code) || null}
+                                      getOptionLabel={(subtype) => [subtype.nameTh, subtype.nameEn].filter(Boolean).join(' (') + (subtype.nameTh && subtype.nameEn ? ')' : '') || subtype.code}
+                                      isOptionEqualToValue={(option, value) => option.code === value.code}
+                                      disabled={!selectedFamily}
+                                      onChange={(_event, subtype) => {
+                                        formik.setFieldValue(`capabilities.${index}.productSubtype1Code`, subtype?.code || '');
+                                        formik.setFieldValue(`capabilities.${index}.productMaterialCodes`, []);
+                                      }}
+                                      renderInput={(params) => <TextField {...params} label="Product Subtype1" InputLabelProps={{ shrink: true }} />}
+                                    />
+                                  </Grid>
+                                  <Grid item xs={12} sm={7}>
+                                    <Autocomplete
+                                      multiple
+                                      disableCloseOnSelect
+                                      options={materials}
+                                      value={materials.filter((material) => capability.productMaterialCodes.includes(material.code))}
+                                      getOptionLabel={getProductMaterialLabel}
+                                      isOptionEqualToValue={(option, value) => option.code === value.code}
+                                      disabled={!selectedFamily}
+                                      onChange={(_event, selectedMaterials) => formik.setFieldValue(
+                                        `capabilities.${index}.productMaterialCodes`, selectedMaterials.map((material) => material.code)
+                                      )}
+                                      renderInput={(params) => <TextField {...params} label="Product Material (ไม่เลือก = ทั้งหมด)" InputLabelProps={{ shrink: true }} />}
+                                    />
+                                  </Grid>
+                                  <Grid item xs={12} sm={1} sx={{ textAlign: 'right' }}>
+                                    <IconButton color="error" onClick={() => remove(index)}><DeleteOutline /></IconButton>
+                                  </Grid>
+                                </Grid>
+                              );
+                            })}
+                          </Stack>
+                        </Paper>
+                      </Grid>
+                    );
+                  });
+                })()}
+                {formik.values.capabilities.length === 0 ? (
+                  <Grid item xs={12}>
+                    <Typography variant="body2" color="text.secondary">
+                      ยังไม่ได้กำหนด Supplier Capability
+                    </Typography>
+                  </Grid>
+                ) : null}
               </Grid>
             )}
           </FieldArray>

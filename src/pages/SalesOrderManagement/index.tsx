@@ -94,8 +94,8 @@ function getDefaultDocDateRange() {
   const now = dayjs();
 
   return {
-    docDateStart: now.startOf('month').format('YYYY-MM-DD'),
-    docDateEnd: now.endOf('month').format('YYYY-MM-DD')
+    docDateStart: dayjs().startOf('month').subtract(6, 'month').format('YYYY-MM-DD'),
+    docDateEnd: dayjs().endOf('month').format('YYYY-MM-DD')
   };
 }
 

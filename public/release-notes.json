@@ -1,6 +1,36 @@
 {
   "notes": [
     {
+      "version": "1.0.10",
+      "publishedAt": "06/12/2026 21:00",
+      "titleTh": "มีอะไรใหม่ในเวอร์ชันนี้",
+      "titleEn": "What's New in This Release",
+      "summaryTh": "ปรับปรุงประสบการณ์ใช้งาน",
+      "summaryEn": "Improved the user experience.",
+      "itemsTh": [
+        "เพิ่มการแสดงเผตุลผลการปิดงานในหน้าจอสอบถามราคา",
+        "Auto assign และ รับงาน RFQ ที่ไม่กดรับงานเกิน 3 วัน",
+        "แสดงกราฟแท่งแสดงเหตุผลการปิดงานของ RFQ",
+        "1 supplier รองรับหลาย ผู้ติดต่อ",
+        "เพิ่มช่อง Note ใน dialog ขอทบทวนราคาพิเศษ",
+        "แสดงหมายเหตุของใบเสนอราคา ในหมายเหตุของใบยืนยันสั่งซื้อ",
+        "ปรับให้แสดงข้อมูล RFQ, ใบเสนอราคา, ใบยืนยันสั่งซื้อ, ใบแจ้งหนี้, ใบเสร็จรับเงิน, ใบสั่งซื้อ ย้อนหลัง 6 เดือน",
+        "เพิ่มหน้าจอ job monitoring สำหรับ super admin",
+        "เพิ่มให้แสดง supplier capabilities เพิ่ม/แก้ไข/ลบ ได้"
+      ],
+      "itemsEn": [
+        "Display RFQ closure reasons on the Price Inquiry Management page",
+        "Automatically assign and accept RFQs that remain unaccepted for more than 3 days",
+        "Display a bar chart of RFQ closure reasons",
+        "Support multiple contacts per supplier",
+        "Add a Note field to the Special Price Review Request dialog",
+        "Display quotation remarks in the Sales Order remarks section",
+        "Display RFQs, Quotations, Sales Orders, Invoices, Receipts, and Purchase Orders from the past 6 months",
+        "Add a Job Monitoring page for Super Admins",
+        "Add supplier capabilities feature"
+      ]
+    },
+    {
       "version": "0.1.7",
       "publishedAt": "13/09/2026 18:40",
       "titleTh": "มีอะไรใหม่ในเวอร์ชันนี้",

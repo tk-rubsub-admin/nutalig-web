@@ -21,6 +21,7 @@ import {
   useTheme
 } from '@mui/material';
 import { makeStyles } from '@mui/styles';
+import dayjs from 'dayjs';
 import PageTitle from 'components/PageTitle';
 import Paginate from 'components/Paginate';
 import { GridSearchSection, GridTextField, Wrapper } from 'components/Styled';
@@ -120,8 +121,8 @@ export default function PurchaseOrderManagement(): JSX.Element {
   const defaultFilter: SearchPurchaseOrderRequest = {
     purchaseOrderNo: '',
     salesOrderNo: '',
-    docDateStart: '',
-    docDateEnd: '',
+    docDateStart: dayjs().startOf('month').subtract(6, 'month').format('YYYY-MM-DD'),
+    docDateEnd: dayjs().endOf('month').format('YYYY-MM-DD'),
     status: null,
     statuses: [],
     shippingMethod: '',

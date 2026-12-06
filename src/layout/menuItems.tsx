@@ -18,7 +18,9 @@ import {
   Storefront,
   AttachMoney,
   Warehouse,
-  AutoAwesome
+  AutoAwesome,
+  RateReview,
+  MonitorHeart
 } from '@mui/icons-material';
 import { ROLES } from 'auth/roles';
 import { PERMISSIONS } from 'auth/permissions';
@@ -47,6 +49,22 @@ export function useMenuItems() {
       href: ROUTE_PATHS.OPENAI_DASHBOARD,
       icon: AutoAwesome,
       allowedRoles: [ROLES.SUPER_ADMIN]
+    },
+    {
+      id: 'left_menu__customer_feedback',
+      title: 'Customer Feedback',
+      href: ROUTE_PATHS.CUSTOMER_FEEDBACK_MANAGEMENT,
+      icon: RateReview,
+      allowedRoles: [
+        ROLES.SUPER_ADMIN,
+        ROLES.ADMIN,
+        ROLES.SALES,
+        ROLES.SALES_MANAGER,
+        ROLES.PROCUREMENT,
+        ROLES.PROCUREMENT_MANAGER,
+        ROLES.STORE,
+        ROLES.STORE_MANAGER
+      ]
     },
     // {
     //   id: 'left_menu__user_management',
@@ -330,6 +348,12 @@ export function useMenuItems() {
           title: 'Transport',
           href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
           allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
+        },
+        {
+          id: 'left_menu__scheduled_job_monitoring',
+          title: 'Job Monitoring',
+          href: ROUTE_PATHS.SCHEDULED_JOB_MONITORING,
+          allowedRoles: [ROLES.SUPER_ADMIN]
         },
         {
           id: 'left_menu__release_note',

@@ -9,6 +9,9 @@ export const ROUTE_PATHS = Object.freeze({
   VIEW_ORDER: '/view-order',
   DASHBOARD: '/dashboard',
   OPENAI_DASHBOARD: '/openai-dashboard',
+  SCHEDULED_JOB_MONITORING: '/scheduled-job-monitoring',
+  CUSTOMER_FEEDBACK: '/customer-feedback/:token',
+  CUSTOMER_FEEDBACK_MANAGEMENT: '/customer-feedback-management',
   SALES_DASHBOARD: '/sales-dashboard',
   LOGIN: '/login',
   LINE_REGISTER: '/line-register',
@@ -143,6 +146,20 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
     path: ROUTE_PATHS.OPENAI_DASHBOARD,
     component: lazy(() => import('./pages/OpenAiDashboard' /* webpackChunkName: "app" */)),
     allowedRoles: [ROLES.SUPER_ADMIN]
+  },
+  {
+    path: ROUTE_PATHS.SCHEDULED_JOB_MONITORING,
+    component: lazy(() => import('./pages/ScheduledJobMonitoring' /* webpackChunkName: "app" */)),
+    allowedRoles: [ROLES.SUPER_ADMIN]
+  },
+  {
+    path: ROUTE_PATHS.CUSTOMER_FEEDBACK,
+    isPublic: true,
+    component: lazy(() => import('./pages/CustomerFeedback' /* webpackChunkName: "app" */))
+  },
+  {
+    path: ROUTE_PATHS.CUSTOMER_FEEDBACK_MANAGEMENT,
+    component: lazy(() => import('./pages/CustomerFeedbackManagement' /* webpackChunkName: "app" */))
   },
   {
     path: ROUTE_PATHS.SALES_DASHBOARD,

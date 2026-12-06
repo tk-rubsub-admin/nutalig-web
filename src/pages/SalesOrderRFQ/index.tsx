@@ -1877,10 +1877,12 @@ export default function SalesOrderRFQ(): JSX.Element {
         provinceId: defaultDropOff?.province?.id || '',
         amphureId: defaultDropOff?.amphure?.id || '',
         orderMakerId: getRFQSalesEmployeeId(rfq.sales),
-        notes: buildPaymentTermRemark(
-          fullCustomer || (rfq.customer as Customer) || null,
-          grandTotal
-        ),
+        notes:
+          quotation?.data?.remark?.trim() ||
+          buildPaymentTermRemark(
+            fullCustomer || (rfq.customer as Customer) || null,
+            grandTotal
+          ),
         requestCoa: false,
         requestPo: false,
         items: itemsWithImage
@@ -1978,11 +1980,12 @@ export default function SalesOrderRFQ(): JSX.Element {
       return;
     }
 
-    const paymentTermRemark = buildPaymentTermRemark(customer, grandTotal);
-    if (formik.values.notes !== paymentTermRemark) {
-      formik.setFieldValue('notes', paymentTermRemark);
+    const defaultRemark =
+      quotation?.data?.remark?.trim() || buildPaymentTermRemark(customer, grandTotal);
+    if (formik.values.notes !== defaultRemark) {
+      formik.setFieldValue('notes', defaultRemark);
     }
-  }, [customer?.customerPaymentTerm?.code, grandTotal]);
+  }, [customer?.customerPaymentTerm?.code, grandTotal, quotation?.data?.remark]);
 
   const isGeneralSectionCompleted = Boolean(
     formik.values.deliveryDate && formik.values.orderMakerId

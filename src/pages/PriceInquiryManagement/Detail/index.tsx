@@ -59,6 +59,7 @@ import ImageFileUploaderWrapper from 'components/ImageFileUploaderWrapper';
 import { GridTextField, Wrapper } from 'components/Styled';
 import LoadingDialog from 'components/LoadingDialog';
 import PageTitle from 'components/PageTitle';
+import RfqCloseReasonDialog from 'components/RfqCloseReasonDialog';
 import ViewNoteDialog from 'components/ViewNoteDialog';
 import dayjs from 'dayjs';
 import { Page } from 'layout/LayoutRoute';
@@ -2046,6 +2047,7 @@ export default function RFQDetail(): ReactElement {
   const [visibleAddNoteDialog, setVisibleAddNoteDialog] = useState(false);
   const [isAddNoteSubmitting, setIsAddNoteSubmitting] = useState(false);
   const [visibleViewNoteDialog, setVisibleViewNoteDialog] = useState(false);
+  const [visibleCloseReasonDetailDialog, setVisibleCloseReasonDetailDialog] = useState(false);
   const [editableInquiryMessage, setEditableInquiryMessage] = useState({
     thaiMessage: '',
     chineseMessage: ''
@@ -5058,6 +5060,23 @@ export default function RFQDetail(): ReactElement {
                   }
                 }}
               />
+              {rfq.status === 'CLOSED' && rfq.closeReason ? (
+                <Chip
+                  label={rfq.closeReason.nameTh || rfq.closeReason.nameEn || rfq.closeReason.code}
+                  size="small"
+                  clickable
+                  onClick={() => setVisibleCloseReasonDetailDialog(true)}
+                  sx={{
+                    height: 28,
+                    backgroundColor: '#fff7ed',
+                    color: '#c2410c',
+                    border: '1px solid #fb923c55',
+                    fontWeight: 700,
+                    alignSelf: 'center',
+                    '& .MuiChip-label': { px: 1.25 }
+                  }}
+                />
+              ) : null}
               {rfq.note ? (
                 <IconButton
                   size="small"
@@ -7030,6 +7049,12 @@ export default function RFQDetail(): ReactElement {
         open={visibleViewNoteDialog}
         note={rfq?.note}
         onClose={handleCloseViewNoteDialog}
+      />
+      <RfqCloseReasonDialog
+        open={visibleCloseReasonDetailDialog}
+        closeReason={rfq?.closeReason}
+        closeRemark={rfq?.closeRemark}
+        onClose={() => setVisibleCloseReasonDetailDialog(false)}
       />
       <AddSupplierDialog
         open={visibleAddSupplierDialog}

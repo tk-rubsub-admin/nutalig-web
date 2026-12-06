@@ -76,6 +76,13 @@ export interface SupplierCapability {
     nameTh: string | null;
     nameEn: string | null;
   } | null;
+  productSubtype1Code?: string | null;
+  productSubtype1?: {
+    code: string;
+    productFamilyCode: string;
+    nameTh: string | null;
+    nameEn: string | null;
+  } | null;
   coversAllMaterials: boolean;
   materials: SupplierCapabilityMaterial[];
 }

@@ -19,6 +19,7 @@ import {
   useTheme
 } from '@mui/material';
 import { makeStyles } from '@mui/styles';
+import dayjs from 'dayjs';
 import PageTitle from 'components/PageTitle';
 import Paginate from 'components/Paginate';
 import { GridSearchSection, GridTextField, Wrapper } from 'components/Styled';
@@ -68,8 +69,8 @@ export default function ReceiptManagement(): JSX.Element {
 
   const defaultFilter: SearchReceiptRequest = {
     receiptNo: '',
-    docDateStart: '',
-    docDateEnd: '',
+    docDateStart: dayjs().startOf('month').subtract(6, 'month').format('YYYY-MM-DD'),
+    docDateEnd: dayjs().endOf('month').format('YYYY-MM-DD'),
     receiptType: null,
     status: null,
     keyword: ''

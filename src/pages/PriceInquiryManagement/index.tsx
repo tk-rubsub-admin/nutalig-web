@@ -39,7 +39,6 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from 'react-query';
 import { Link as RouterLink, useHistory, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
-import config from 'config';
 import { searchCustomerByKeyword } from 'services/Customer/customer-api';
 import { Customer } from 'services/Customer/customer-type';
 import { getSystemConfig } from 'services/Config/config-api';
@@ -130,15 +129,7 @@ function buildRfqIdForRequest(id?: string | null): string {
 }
 
 function getDefaultRequestedDateStart(): string {
-  const lastMonthStart = dayjs().subtract(1, 'month').startOf('month');
-  console.log(dayjs(lastMonthStart).format('YYYY-MM-DD'));
-  const systemStartDate = config.systemStartDate ? dayjs(config.systemStartDate) : null;
-  console.log(dayjs(systemStartDate));
-  if (systemStartDate?.isValid() && lastMonthStart.isBefore(systemStartDate, 'day')) {
-    return systemStartDate.startOf('day').format('YYYY-MM-DD');
-  }
-
-  return lastMonthStart.format('YYYY-MM-DD');
+  return dayjs().startOf('month').subtract(6, 'month').format('YYYY-MM-DD');
 }
 
 function createDefaultFilter(salesId = '', procurementId = '') {

@@ -536,6 +536,7 @@ export interface RejectUrgentRFQRequest {
 }
 
 export interface RequestSpecialPriceRFQRequest {
+  note?: string;
   tiers: {
     tierId: number;
     targetPrice: number;

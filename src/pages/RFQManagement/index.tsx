@@ -366,7 +366,7 @@ function createDefaultFilter(salesId = '') {
     statuses: [] as string[],
     isAccept: '',
     keyword: '',
-    requestedDateStart: dayjs().startOf('month').format('YYYY-MM-DD'),
+    requestedDateStart: dayjs().startOf('month').subtract(6, 'month').format('YYYY-MM-DD'),
     requestedDateEnd: dayjs().endOf('month').format('YYYY-MM-DD')
   };
 }

@@ -1038,6 +1038,7 @@ export default function RFQDetail(): ReactElement {
   const [requestSpecialPriceTargetPriceErrors, setRequestSpecialPriceTargetPriceErrors] = useState<
     Record<number, string>
   >({});
+  const [requestSpecialPriceNote, setRequestSpecialPriceNote] = useState('');
   const [requestSpecialPriceShippingMethods, setRequestSpecialPriceShippingMethods] = useState<
     Record<number, 'LAND' | 'SEA'>
   >({});
@@ -1097,6 +1098,7 @@ export default function RFQDetail(): ReactElement {
       }, {})
     );
     setRequestSpecialPriceTargetPriceErrors({});
+    setRequestSpecialPriceNote('');
     setVisibleRequestSpecialPriceDialog(true);
   };
 
@@ -1104,6 +1106,7 @@ export default function RFQDetail(): ReactElement {
     setVisibleRequestSpecialPriceDialog(false);
     setRequestSpecialPriceTargetPriceErrors({});
     setRequestSpecialPriceShippingMethods({});
+    setRequestSpecialPriceNote('');
   };
 
   const handleCopyCustomerQuoted = async () => {
@@ -2372,7 +2375,8 @@ export default function RFQDetail(): ReactElement {
       setIsPictureSubmitting(true);
       await toast.promise(
         requestSpecialPriceRFQ(params.id, {
-          tiers
+          tiers,
+          note: requestSpecialPriceNote.trim() || undefined
         }),
         {
           loading: t('toast.loading'),
@@ -2383,6 +2387,7 @@ export default function RFQDetail(): ReactElement {
       await refetchRFQ();
       setVisibleRequestSpecialPriceDialog(false);
       setRequestSpecialPriceTargetPriceErrors({});
+      setRequestSpecialPriceNote('');
     } finally {
       setIsPictureSubmitting(false);
     }
@@ -5824,6 +5829,16 @@ export default function RFQDetail(): ReactElement {
                 </RadioGroup>
               </Stack>
             ))}
+            <TextField
+              fullWidth
+              multiline
+              rows={3}
+              label="หมายเหตุเพิ่มเติม"
+              value={requestSpecialPriceNote}
+              onChange={(event) => setRequestSpecialPriceNote(event.target.value)}
+              placeholder="ระบุหมายเหตุเพิ่มเติมสำหรับการทบทวนราคาพิเศษ"
+              InputLabelProps={{ shrink: true }}
+            />
           </Stack>
         </DialogContent>
         <DialogActions>

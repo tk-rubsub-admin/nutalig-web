@@ -85,6 +85,34 @@ export const createNewSupplier = async (
   return response;
 };
 
+export const addSupplierMaterialCapabilities = async (
+  supplierId: string,
+  capabilities: Array<{
+    productFamilyCode: string;
+    productSubtype1Code?: string | null;
+    productMaterialCode: string[];
+  }>
+) => {
+  const response = await api
+    .post(`/v1/suppliers/${supplierId}/capabilities`, { capabilities })
+    .then((res) => res.data);
+  return response.data;
+};
+
+export const replaceSupplierCapabilities = async (
+  supplierId: string,
+  capabilities: Array<{
+    productFamilyCode: string;
+    productSubtype1Code?: string | null;
+    productMaterialCode: string[];
+  }>
+) => {
+  const response = await api
+    .put(`/v1/suppliers/${supplierId}/capabilities`, { capabilities })
+    .then((res) => res.data);
+  return response.data;
+};
+
 export const getSupplierById = async (supplierId: string): Promise<Supplier> => {
   const response: GetSupplierResponse = await api
     .get(`/v1/suppliers/${supplierId}`)
@@ -126,6 +154,7 @@ export const updateSupplier = async (supplierId: string, payload: {
   postalCode?: string | null;
   additional?: string | null;
   contacts?: Array<{
+    id?: number;
     contactName?: string | null;
     contactNumber?: string | null;
     wechat?: string | null;

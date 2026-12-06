@@ -274,6 +274,14 @@ export default function Dashboard(): JSX.Element {
     () => (data?.distributionCharts || []).filter((item) => canSee(item.visibleTo)),
     [data?.distributionCharts, role]
   );
+  const closeReasonChart = useMemo(
+    () => distributionCharts.find((item) => item.id === 'rfq-by-close-reason') || null,
+    [distributionCharts]
+  );
+  const pieDistributionCharts = useMemo(
+    () => distributionCharts.filter((item) => item.id !== 'rfq-by-close-reason'),
+    [distributionCharts]
+  );
   const workQueues = useMemo(
     () => (data?.workQueues || []).filter((item) => canSee(item.visibleTo)),
     [data?.workQueues, role]
@@ -997,7 +1005,63 @@ export default function Dashboard(): JSX.Element {
             </Wrapper>
           </Grid>
         ) : null}
-        {distributionCharts.map((chart) => (
+        {closeReasonChart ? (
+          <Grid item xs={12} lg={6} key={closeReasonChart.id}>
+            <Wrapper sx={CHART_CARD_SX}>
+              <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>
+                {translateLabel(closeReasonChart.title)}
+              </Typography>
+              <Chart
+                chartType="ColumnChart"
+                width="100%"
+                height="320px"
+                loader={chartLoader}
+                data={buildMonthlyBarData(
+                  closeReasonChart.items.map((item) => item.label),
+                  closeReasonChart.series || [
+                    { name: 'Count', data: closeReasonChart.items.map((item) => item.value) }
+                  ],
+                  translateLabel
+                )}
+                options={{
+                  backgroundColor: 'transparent',
+                  legend: CHART_LEGEND,
+                  colors: (closeReasonChart.series || [{ name: 'Count', data: [] }]).map(
+                    getDashboardSeriesColor
+                  ),
+                  isStacked: false,
+                  chartArea: {
+                    left: 48,
+                    top: 64,
+                    right: 16,
+                    bottom: 72,
+                    width: '100%',
+                    height: '58%'
+                  },
+                  hAxis: {
+                    textStyle: { color: DASHBOARD_BRAND.charcoal },
+                    slantedText: true,
+                    slantedTextAngle: 30
+                  },
+                  annotations: {
+                    alwaysOutside: true,
+                    stem: {
+                      color: 'transparent'
+                    },
+                    textStyle: {
+                      color: DASHBOARD_BRAND.charcoal,
+                      fontSize: 12,
+                      bold: true
+                    }
+                  },
+                  vAxis: CHART_V_AXIS,
+                  bar: { groupWidth: '72%' }
+                }}
+              />
+            </Wrapper>
+          </Grid>
+        ) : null}
+        {pieDistributionCharts.map((chart) => (
           <Grid item xs={12} lg={6} key={chart.id}>
             <Wrapper sx={CHART_CARD_SX}>
               <Typography variant="h6" sx={{ color: DASHBOARD_BRAND.green }}>

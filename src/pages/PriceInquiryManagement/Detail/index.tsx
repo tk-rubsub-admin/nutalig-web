@@ -117,7 +117,11 @@ import {
   updateRFQDetailTierSplit,
   updateRFQSupplierQuote
 } from 'services/RFQ/rfq-api';
-import { getLeadTimeConfigs, searchSupplier } from 'services/Supplier/supplier-api';
+import {
+  getLeadTimeConfigs,
+  searchSupplier,
+  suggestSuppliersByProduct
+} from 'services/Supplier/supplier-api';
 import {
   RFQAdditionalCost,
   CreateRFQAdditionalCostRequest,
@@ -2237,12 +2241,57 @@ export default function RFQDetail(): ReactElement {
   );
   const quoteSupplierSearchResult = quoteSupplierSearchResponse?.data?.suppliers || [];
   const quoteSupplierSearchPagination = quoteSupplierSearchResponse?.data?.pagination;
+  const supplierSuggestionFamilyCode =
+    typeof rfq?.productFamily === 'string' ? rfq.productFamily : rfq?.productFamily?.code;
+  const supplierSuggestionSubtype1Code = rfq?.productSubtype1?.code || rfq?.productUsage || undefined;
+  const supplierSuggestionMaterialCode =
+    typeof rfq?.material === 'string' ? rfq.material : rfq?.material?.code;
+  const {
+    data: suggestedQuoteSuppliers = [],
+    isFetching: isSuggestedQuoteSuppliersFetching
+  } = useQuery(
+    [
+      'supplier-suggestions-by-product',
+      visibleSupplierQuoteDialog,
+      supplierSuggestionFamilyCode,
+      supplierSuggestionSubtype1Code,
+      supplierSuggestionMaterialCode
+    ],
+    () =>
+      suggestSuppliersByProduct(
+        supplierSuggestionFamilyCode as string,
+        supplierSuggestionSubtype1Code,
+        supplierSuggestionMaterialCode
+      ),
+    {
+      refetchOnWindowFocus: false,
+      enabled: visibleSupplierQuoteDialog && Boolean(supplierSuggestionFamilyCode)
+    }
+  );
+  const suggestedQuoteSupplierIds = useMemo(
+    () =>
+      new Set(
+        suggestedQuoteSuppliers
+          .map((item) => item.supplierId || item.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [suggestedQuoteSuppliers]
+  );
+  const quoteSupplierSearchResultWithoutSuggestions = useMemo(
+    () =>
+      quoteSupplierSearchResult.filter((item) => {
+        const supplierId = item.supplierId || item.id;
+        return !supplierId || !suggestedQuoteSupplierIds.has(supplierId);
+      }),
+    [quoteSupplierSearchResult, suggestedQuoteSupplierIds]
+  );
   const quoteSupplierOptions = useMemo(() => {
     const supplierMap = new Map<string, Supplier>();
 
     [
       quoteDialogSupplier,
       quoteDialogQuote?.supplier,
+      ...suggestedQuoteSuppliers,
       ...quoteSupplierSearchResult,
       ...quoteDraftDetails
         .map((detail) => detail.supplier)
@@ -2259,7 +2308,8 @@ export default function RFQDetail(): ReactElement {
     quoteDialogQuote?.supplier,
     quoteDialogSupplier,
     quoteDraftDetails,
-    quoteSupplierSearchResult
+    quoteSupplierSearchResult,
+    suggestedQuoteSuppliers
   ]);
   const { data: leadTimeOptions = [] } = useQuery<LeadTimeConfig[]>(
     ['lead-time-configs'],
@@ -7100,8 +7150,11 @@ export default function RFQDetail(): ReactElement {
           setQuoteSupplierSearchPage(1);
           setQuoteSupplierSearchKeyword(quoteSupplierSearchInput.trim());
         }}
-        isQuoteSupplierSearchFetching={isQuoteSupplierSearchFetching}
-        quoteSupplierSearchResult={quoteSupplierSearchResult}
+        isQuoteSupplierSearchFetching={
+          isQuoteSupplierSearchFetching || isSuggestedQuoteSuppliersFetching
+        }
+        quoteSupplierSearchResult={quoteSupplierSearchResultWithoutSuggestions}
+        suggestedSuppliers={suggestedQuoteSuppliers}
         quoteSupplierOptions={quoteSupplierOptions}
         quoteSupplierSearchPagination={quoteSupplierSearchPagination}
         quoteSupplierSearchPage={quoteSupplierSearchPage}

@@ -235,6 +235,7 @@ export interface SupplierQuoteDialogProps {
   onQuoteSupplierSearch: () => void;
   isQuoteSupplierSearchFetching: boolean;
   quoteSupplierSearchResult: Supplier[];
+  suggestedSuppliers: Supplier[];
   quoteSupplierOptions: Supplier[];
   quoteSupplierSearchPagination?: {
     page: number;
@@ -357,6 +358,7 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
     onQuoteSupplierSearch,
     isQuoteSupplierSearchFetching,
     quoteSupplierSearchResult,
+    suggestedSuppliers,
     quoteSupplierSearchPagination,
     quoteSupplierSearchPage,
     quoteSupplierSearchPageSize,
@@ -409,6 +411,51 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
     quoteDraftLeadTimes.some(
       (leadTime) => leadTime.id !== currentLeadTimeId && leadTime.leadTimeCode === optionCode
     );
+  const renderSupplierCard = (item: Supplier) => {
+    const supplierId = item.supplierId || item.id;
+    const existingQuote = supplierId ? latestSupplierQuoteBySupplierId[supplierId] : null;
+    const revisionCount = supplierId
+      ? supplierQuoteRevisionCountBySupplierId[supplierId] || 0
+      : 0;
+
+    return (
+      <Box
+        key={item.supplierId || item.id}
+        sx={{
+          border: `1px solid ${BRAND_COLORS.sand}`,
+          borderRadius: 2,
+          p: 1.5,
+          backgroundColor: BRAND_COLORS.ivory
+        }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle2" fontWeight={700}>
+              {item.supplierName || '-'}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {item.supplierId || item.id} | {item.supplierCode || '-'}
+            </Typography>
+            {existingQuote ? (
+              <Typography variant="caption" color="text.secondary">
+                revision ล่าสุด: #{existingQuote.revisionNo || 1}
+                {revisionCount > 1 ? ` (${revisionCount} revisions)` : ''}
+              </Typography>
+            ) : null}
+          </Box>
+          <Button
+            variant="contained"
+            sx={blueActionButtonSx}
+            onClick={() => onSelectSupplier(item)}>
+            {existingQuote ? 'สร้าง revision ใหม่' : 'เลือก'}
+          </Button>
+        </Stack>
+      </Box>
+    );
+  };
   const formatOptionNameWithPlan = (optionName?: string | null, plan?: string | null): string => {
     const trimmedOptionName = optionName?.trim();
     const trimmedPlan = plan?.trim();
@@ -465,82 +512,49 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
                       กำลังโหลดข้อมูลคู่ค้า...
                     </Typography>
                   </Stack>
-                ) : quoteSupplierSearchResult.length ? (
-                  <Stack spacing={1.25}>
-                    {quoteSupplierSearchResult.map((item) => {
-                      const supplierId = item.supplierId || item.id;
-                      const existingQuote = supplierId
-                        ? latestSupplierQuoteBySupplierId[supplierId]
-                        : null;
-                      const revisionCount = supplierId
-                        ? supplierQuoteRevisionCountBySupplierId[supplierId] || 0
-                        : 0;
-
-                      return (
-                        <Box
-                          key={item.supplierId || item.id}
-                          sx={{
-                            border: `1px solid ${BRAND_COLORS.sand}`,
-                            borderRadius: 2,
-                            p: 1.5,
-                            backgroundColor: BRAND_COLORS.ivory
-                          }}>
-                          <Stack
-                            direction={{ xs: 'column', sm: 'row' }}
-                            spacing={1}
-                            justifyContent="space-between"
-                            alignItems={{ xs: 'flex-start', sm: 'center' }}>
-                            <Box sx={{ minWidth: 0 }}>
-                              <Typography variant="subtitle2" fontWeight={700}>
-                                {item.supplierName || '-'}
-                              </Typography>
-                              <Typography variant="body2" color="text.secondary">
-                                {item.supplierId || item.id} | {item.supplierCode || '-'}
-                              </Typography>
-                              {existingQuote ? (
-                                <Typography variant="caption" color="text.secondary">
-                                  revision ล่าสุด: #{existingQuote.revisionNo || 1}
-                                  {revisionCount > 1 ? ` (${revisionCount} revisions)` : ''}
-                                </Typography>
-                              ) : null}
-                            </Box>
-                            <Button
-                              variant="contained"
-                              sx={blueActionButtonSx}
-                              onClick={() => onSelectSupplier(item)}>
-                              {existingQuote ? 'สร้าง revision ใหม่' : 'เลือก'}
-                            </Button>
-                          </Stack>
-                        </Box>
-                      );
-                    })}
-                    {quoteSupplierSearchPagination ? (
-                      <Paginate
-                        pagination={quoteSupplierSearchPagination}
-                        page={quoteSupplierSearchPage}
-                        pageSize={quoteSupplierSearchPageSize}
-                        setPage={onQuoteSupplierSearchPageChange}
-                        setPageSize={onQuoteSupplierSearchPageSizeChange}
-                        refetch={onQuoteSupplierSearchRefetch}
-                        totalRecords={quoteSupplierSearchPagination.totalRecords}
-                        isShow={true}
-                      />
-                    ) : null}
-                  </Stack>
                 ) : (
-                  <Box
-                    sx={{
-                      border: `1px dashed ${BRAND_COLORS.sand}`,
-                      borderRadius: 2,
-                      py: 3,
-                      px: 2,
-                      textAlign: 'center',
-                      backgroundColor: BRAND_UI.sandTint
-                    }}>
-                    <Typography variant="body2" color="text.secondary">
-                      ไม่พบคู่ค้าที่ใช้งานอยู่
-                    </Typography>
-                  </Box>
+                  <Stack spacing={2}>
+                    {suggestedSuppliers.length ? (
+                      <Box
+                        sx={{
+                          border: `1px solid ${BRAND_COLORS.green}`,
+                          borderRadius: 2,
+                          p: 2,
+                          backgroundColor: BRAND_UI.sandTint
+                        }}>
+                        <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 0.5 }}>
+                          Supplier แนะนำ
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                          Supplier ที่มีความสามารถตรงกับ Product ของ RFQ
+                        </Typography>
+                        <Stack spacing={1.25}>{suggestedSuppliers.map(renderSupplierCard)}</Stack>
+                      </Box>
+                    ) : null}
+
+
+                    {quoteSupplierSearchResult.length ? (
+                      <Stack spacing={1.25}>
+                        {quoteSupplierSearchResult.map(renderSupplierCard)}
+                        {quoteSupplierSearchPagination ? (
+                          <Paginate
+                            pagination={quoteSupplierSearchPagination}
+                            page={quoteSupplierSearchPage}
+                            pageSize={quoteSupplierSearchPageSize}
+                            setPage={onQuoteSupplierSearchPageChange}
+                            setPageSize={onQuoteSupplierSearchPageSizeChange}
+                            refetch={onQuoteSupplierSearchRefetch}
+                            totalRecords={quoteSupplierSearchPagination.totalRecords}
+                            isShow={true}
+                          />
+                        ) : null}
+                      </Stack>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        ไม่พบคู่ค้าที่ใช้งานอยู่
+                      </Typography>
+                    )}
+                  </Stack>
                 )}
               </>
             )}

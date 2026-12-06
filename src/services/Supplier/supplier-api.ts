@@ -78,6 +78,20 @@ export const getSupplierList = async (
 export const searchSupplier = async (data: SearchSupplierRequest, page: number, size: number) =>
   getSupplierList(data, page, size);
 
+export const suggestSuppliersByProduct = async (
+  productFamily: string,
+  subtype1?: string,
+  material?: string
+): Promise<Supplier[]> => {
+  const response = await api
+    .get(`/v1/suppliers/suggest-suppliers`, {
+      params: { productFamily, subtype1, material }
+    })
+    .then((res) => res.data);
+
+  return Array.isArray(response?.data) ? response.data : [];
+};
+
 export const createNewSupplier = async (
   data: CreateSupplierRequest
 ): Promise<CreateSupplierResponse> => {

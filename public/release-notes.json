@@ -16,7 +16,8 @@
         "แสดงหมายเหตุของใบเสนอราคา ในหมายเหตุของใบยืนยันสั่งซื้อ",
         "ปรับให้แสดงข้อมูล RFQ, ใบเสนอราคา, ใบยืนยันสั่งซื้อ, ใบแจ้งหนี้, ใบเสร็จรับเงิน, ใบสั่งซื้อ ย้อนหลัง 6 เดือน",
         "เพิ่มหน้าจอ job monitoring สำหรับ super admin",
-        "เพิ่มให้แสดง supplier capabilities เพิ่ม/แก้ไข/ลบ ได้"
+        "เพิ่มให้แสดง supplier capabilities เพิ่ม/แก้ไข/ลบ ได้",
+        "เพิ่มการแสดง supplier แนะนำ ในตอนบันทึกราคา"
       ],
       "itemsEn": [
         "Display RFQ closure reasons on the Price Inquiry Management page",
@@ -27,7 +28,8 @@
         "Display quotation remarks in the Sales Order remarks section",
         "Display RFQs, Quotations, Sales Orders, Invoices, Receipts, and Purchase Orders from the past 6 months",
         "Add a Job Monitoring page for Super Admins",
-        "Add supplier capabilities feature"
+        "Add supplier capabilities feature",
+        "Display suggest supplier in Supplier quoted dialog"
       ]
     },
     {

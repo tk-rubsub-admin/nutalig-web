@@ -65,6 +65,9 @@ export const ROUTE_PATHS = Object.freeze({
   INVOICE_MANAGEMENT: '/invoice-management',
   INVOICE_CREATE_FROM_SALES_ORDER: '/invoice-create/:salesOrderId',
   INVOICE_DETAIL: '/invoice/:id',
+  BILLING_MANAGEMENT: '/billing-management',
+  BILLING_CREATE: '/billing-create',
+  BILLING_DETAIL: '/billing-detail/:id',
   INVOICE_DOCUMENT: '/invoice/:id/document',
   PURCHASE_ORDER_MANAGEMENT: '/purchase-order-management',
   CONTAINER_MANAGEMENT: '/container-management',
@@ -399,6 +402,21 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
     path: ROUTE_PATHS.INVOICE_DETAIL,
     component: lazy(() => import('./pages/InvoiceManagement/Detail' /* webpackChunkName: "app" */)),
     requiredPermissions: [PERMISSIONS.INVOICE_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.BILLING_MANAGEMENT,
+    component: lazy(() => import('./pages/BillingManagement')),
+    requiredPermissions: [PERMISSIONS.BILLING_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.BILLING_CREATE,
+    component: lazy(() => import('./pages/BillingManagement/New')),
+    requiredPermissions: [PERMISSIONS.BILLING_CREATE]
+  },
+  {
+    path: ROUTE_PATHS.BILLING_DETAIL,
+    component: lazy(() => import('./pages/BillingManagement/Detail')),
+    requiredPermissions: [PERMISSIONS.BILLING_VIEW]
   },
   {
     path: ROUTE_PATHS.PURCHASE_ORDER_MANAGEMENT,

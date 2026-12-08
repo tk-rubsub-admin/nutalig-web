@@ -109,6 +109,12 @@ export function useMenuItems() {
           allowedPermission: [PERMISSIONS.INVOICE_VIEW]
         },
         {
+          id: 'left_menu__billing',
+          title: 'ใบวางบิล',
+          href: ROUTE_PATHS.BILLING_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.BILLING_VIEW]
+        },
+        {
           id: 'left_menu__receipt',
           title: t('sidebar.documentManagement.receipt'),
           href: ROUTE_PATHS.RECEIPT_MANAGEMENT,

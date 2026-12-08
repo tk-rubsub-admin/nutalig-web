@@ -109,6 +109,7 @@ interface InvoiceDetailParams {
 }
 
 interface InvoiceDraft {
+  dueDate: string;
   deliveryDate: string;
   paymentTerm: string;
   customerSnapshot: CustomerSnapshot;
@@ -130,6 +131,7 @@ const toDateInputValue = (value?: string | null) => {
 const createDraft = (invoice?: InvoiceRecord | null): InvoiceDraft => {
   const customer = invoice?.customer as any;
   return {
+    dueDate: toDateInputValue(invoice?.dueDate),
     deliveryDate: toDateInputValue(invoice?.deliveryDate),
     paymentTerm: invoice?.customerPaymentTerm?.code || customer?.customerPaymentTerm?.code || '',
     customerSnapshot: {
@@ -554,6 +556,7 @@ export default function InvoiceDetail(): ReactElement {
     }
 
     const payload: UpdateInvoiceRequest = {
+      dueDate: draft.dueDate || null,
       deliveryDate: draft.deliveryDate || null,
       customerPaymentTerm: draft.paymentTerm || null,
       customerSnapshot: draft.customerSnapshot,
@@ -1013,7 +1016,30 @@ export default function InvoiceDetail(): ReactElement {
                     value={invoice?.salesOrderNo}
                   />
                   <Info label={t('documentManagement.invoice.docDate')} value={invoice?.docDate} />
-                  <Info label={t('documentManagement.invoice.dueDate')} value={invoice?.dueDate} />
+                  {isEditing ? (
+                    <DatePicker
+                      fullWidth
+                      inputVariant="outlined"
+                      InputLabelProps={{ shrink: true }}
+                      label={t('documentManagement.invoice.dueDate')}
+                      format={DEFAULT_DATE_FORMAT}
+                      value={
+                        draft.dueDate
+                          ? dayjs(draft.dueDate, DEFAULT_DATE_FORMAT_BFF).toDate()
+                          : null
+                      }
+                      onChange={(date) =>
+                        setDraft((previous) => ({
+                          ...previous,
+                          dueDate: date
+                            ? dayjs(date.toDate()).startOf('day').format(DEFAULT_DATE_FORMAT_BFF)
+                            : ''
+                        }))
+                      }
+                    />
+                  ) : (
+                    <Info label={t('documentManagement.invoice.dueDate')} value={invoice?.dueDate} />
+                  )}
                   <Info
                     label={t('documentManagement.invoice.currency')}
                     value={invoice?.currency || 'THB'}

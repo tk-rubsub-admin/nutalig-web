@@ -2,7 +2,6 @@
 import { useTranslation } from 'react-i18next';
 import { ROUTE_PATHS } from 'routes';
 import {
-  AccountCircle,
   Leaderboard,
   Home,
   Inventory2,
@@ -11,16 +10,12 @@ import {
   SettingsSuggest,
   Assignment,
   CurrencyExchange,
-  Task,
-  Grading,
-  DoneAll,
   FactCheck,
   Storefront,
   AttachMoney,
   Warehouse,
   AutoAwesome,
-  RateReview,
-  MonitorHeart
+  RateReview
 } from '@mui/icons-material';
 import { ROLES } from 'auth/roles';
 import { PERMISSIONS } from 'auth/permissions';
@@ -49,22 +44,6 @@ export function useMenuItems() {
       href: ROUTE_PATHS.OPENAI_DASHBOARD,
       icon: AutoAwesome,
       allowedRoles: [ROLES.SUPER_ADMIN]
-    },
-    {
-      id: 'left_menu__customer_feedback',
-      title: 'Customer Feedback',
-      href: ROUTE_PATHS.CUSTOMER_FEEDBACK_MANAGEMENT,
-      icon: RateReview,
-      allowedRoles: [
-        ROLES.SUPER_ADMIN,
-        ROLES.ADMIN,
-        ROLES.SALES,
-        ROLES.SALES_MANAGER,
-        ROLES.PROCUREMENT,
-        ROLES.PROCUREMENT_MANAGER,
-        ROLES.STORE,
-        ROLES.STORE_MANAGER
-      ]
     },
     // {
     //   id: 'left_menu__user_management',
@@ -276,6 +255,21 @@ export function useMenuItems() {
           title: t('sidebar.customerManagement.title'),
           href: ROUTE_PATHS.CUSTOMER_MANAGEMENT,
           allowedPermission: [PERMISSIONS.CUSTOMER_VIEW]
+        },
+        {
+          id: 'left_menu__customer_feedback',
+          title: 'Customer Feedback',
+          href: ROUTE_PATHS.CUSTOMER_FEEDBACK_MANAGEMENT,
+          allowedRoles: [
+            ROLES.SUPER_ADMIN,
+            ROLES.ADMIN,
+            ROLES.SALES,
+            ROLES.SALES_MANAGER,
+            ROLES.PROCUREMENT,
+            ROLES.PROCUREMENT_MANAGER,
+            ROLES.STORE,
+            ROLES.STORE_MANAGER
+          ]
         }
       ]
     },

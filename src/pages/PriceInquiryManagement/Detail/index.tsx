@@ -2065,6 +2065,7 @@ export default function RFQDetail(): ReactElement {
   const [procurementRemark, setProcurementRemark] = useState('');
   const [finalPriceProcurementRemark, setFinalPriceProcurementRemark] = useState('');
   const [visibleSupplierQuoteDialog, setVisibleSupplierQuoteDialog] = useState(false);
+  const [showAllPageSuggestedSuppliers, setShowAllPageSuggestedSuppliers] = useState(false);
   const [selectedSupplierQuoteToDelete, setSelectedSupplierQuoteToDelete] =
     useState<RFQSupplierQuote | null>(null);
   const [actionMenuAnchorEl, setActionMenuAnchorEl] = useState<null | HTMLElement>(null);
@@ -2171,6 +2172,10 @@ export default function RFQDetail(): ReactElement {
   const isActionMenuOpen = Boolean(actionMenuAnchorEl);
   const isAllowUploadAttachment = hasPermission(PERMISSIONS.RFQ_UPLOAD_FILE);
 
+  useEffect(() => {
+    setShowAllPageSuggestedSuppliers(false);
+  }, [params.id]);
+
   const {
     data: rfq,
     isFetching: isRFQFetching,
@@ -2252,7 +2257,6 @@ export default function RFQDetail(): ReactElement {
   } = useQuery(
     [
       'supplier-suggestions-by-product',
-      visibleSupplierQuoteDialog,
       supplierSuggestionFamilyCode,
       supplierSuggestionSubtype1Code,
       supplierSuggestionMaterialCode
@@ -2265,7 +2269,7 @@ export default function RFQDetail(): ReactElement {
       ),
     {
       refetchOnWindowFocus: false,
-      enabled: visibleSupplierQuoteDialog && Boolean(supplierSuggestionFamilyCode)
+      enabled: Boolean(supplierSuggestionFamilyCode)
     }
   );
   const suggestedQuoteSupplierIds = useMemo(
@@ -2277,6 +2281,9 @@ export default function RFQDetail(): ReactElement {
       ),
     [suggestedQuoteSuppliers]
   );
+  const visiblePageSuggestedSuppliers = showAllPageSuggestedSuppliers
+    ? suggestedQuoteSuppliers
+    : suggestedQuoteSuppliers.slice(0, 6);
   const quoteSupplierSearchResultWithoutSuggestions = useMemo(
     () =>
       quoteSupplierSearchResult.filter((item) => {
@@ -5919,6 +5926,83 @@ export default function RFQDetail(): ReactElement {
                     )}
                   </GridTextField>
                 </Grid>
+              </CollapsibleWrapper>
+              <CollapsibleWrapper title="Supplier แนะนำ" defaultExpanded action={null}>
+                {isSuggestedQuoteSuppliersFetching ? (
+                  <Box sx={{ py: 2, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      กำลังโหลด Supplier แนะนำ...
+                    </Typography>
+                  </Box>
+                ) : suggestedQuoteSuppliers.length ? (
+                  <>
+                    <Grid container spacing={1.5}>
+                      {visiblePageSuggestedSuppliers.map((supplier) => {
+                        const supplierId = supplier.supplierId || supplier.id;
+                        const defaultContact = getDefaultContact(supplier);
+
+                        return (
+                          <Grid item xs={12} md={6} key={supplierId}>
+                            <Box
+                              sx={{
+                                height: '100%',
+                                border: `1px solid ${BRAND_COLORS.green}`,
+                                borderRadius: 2,
+                                p: 1.5,
+                                backgroundColor: BRAND_UI.greenTint
+                              }}>
+                              <Typography variant="subtitle2" fontWeight={700}>
+                                {getSupplierDisplayName(supplier)}
+                              </Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {supplierId || '-'} | {supplier.supplierCode || '-'}
+                              </Typography>
+                              {defaultContact?.contactName || defaultContact?.contactNumber ? (
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                  ผู้ติดต่อ: {defaultContact.contactName || '-'}
+                                  {defaultContact.contactNumber
+                                    ? ` (${defaultContact.contactNumber})`
+                                    : ''}
+                                </Typography>
+                              ) : null}
+                            </Box>
+                          </Grid>
+                        );
+                      })}
+                    </Grid>
+                    {suggestedQuoteSuppliers.length > 6 ? (
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() =>
+                          setShowAllPageSuggestedSuppliers((current) => !current)
+                        }
+                        sx={{
+                          mt: 1.5,
+                          display: 'flex',
+                          mx: 'auto',
+                          color: BRAND_COLORS.green
+                        }}>
+                        {showAllPageSuggestedSuppliers
+                          ? 'แสดงน้อยลง'
+                          : `แสดงเพิ่มเติม (${suggestedQuoteSuppliers.length - 6})`}
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  <Box
+                    sx={{
+                      border: `1px dashed ${BRAND_COLORS.sand}`,
+                      borderRadius: 2,
+                      py: 3,
+                      textAlign: 'center',
+                      backgroundColor: BRAND_UI.sandTint
+                    }}>
+                    <Typography variant="body2" color="text.secondary">
+                      ไม่พบ Supplier แนะนำตาม Product นี้
+                    </Typography>
+                  </Box>
+                )}
               </CollapsibleWrapper>
               {isQuotedStatus ? (
                 <>

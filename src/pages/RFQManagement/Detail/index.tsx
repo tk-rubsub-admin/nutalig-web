@@ -5975,6 +5975,10 @@ export default function RFQDetail(): ReactElement {
                           row?.detail?.optionName || `Option ${index + 1}`,
                           row?.detail?.plan
                         );
+                        const optionCommission = row?.tier?.commission !== null &&
+                          row?.tier?.commission !== undefined
+                          ? ` (ค่าคอม: ${formatPercent(row.tier.commission)})`
+                          : '';
                         const shippingMethodLabel = resolvedShippingMethod
                           ? getShippingMethodLabel(
                             resolvedShippingMethod,
@@ -6017,6 +6021,7 @@ export default function RFQDetail(): ReactElement {
                               <Stack spacing={0.5}>
                                 <Typography variant="body2" fontWeight={700}>
                                   {quotationItem.name || optionLabel}
+                                  {optionCommission}
                                 </Typography>
                                 {quotationItem.spec ? (
                                   <Typography

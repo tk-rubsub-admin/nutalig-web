@@ -120,6 +120,7 @@ type ConfirmQuotationRow = {
     tierId: string | null;
     shippingMethod: string | null;
     optionName: string;
+    commission: number | null;
     quantity: number;
     unitPrice: number;
     isFcl: boolean;
@@ -503,6 +504,7 @@ export default function QuotationDetail(): JSX.Element {
             tierId: matched.tier ? String(matched.tier.id) : item.tierId || null,
             shippingMethod: matched.tier?.shippingMethod || matched.shippingMethod,
             optionName: matched.detail?.optionName || item.name || `รายการที่ ${index + 1}`,
+            commission: matched.tier?.commission ?? null,
             quantity: Number(item.quantity || 0),
             unitPrice: Number(item.unitPrice || 0),
             isFcl: Boolean(matched.tier?.isFcl),
@@ -1829,6 +1831,9 @@ export default function QuotationDetail(): JSX.Element {
 
                                                         <Typography variant="body2" fontWeight={700}>
                                                             #{row.detailId} : {row.quotationItem.name || row.optionName}
+                                                            {row.commission !== null
+                                                                ? ` (ค่าคอม: ${formatNumber(row.commission)}%)`
+                                                                : ''}
                                                         </Typography>
                                                         <Typography variant="caption" color="text.secondary">
                                                             {row.quotationItem.spec || '-'}

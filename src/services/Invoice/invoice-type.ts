@@ -20,10 +20,15 @@ export interface CreateInvoiceRequest {
   installmentNo?: number;
   installmentCount?: number;
   paymentScheduleId?: number;
+  items?: Array<{
+    salesOrderDetailId: number;
+    quantity: number;
+  }>;
   customerSnapshot?: CustomerSnapshot;
 }
 
 export interface UpdateInvoiceRequest {
+  dueDate?: string | null;
   deliveryDate?: string | null;
   customerPaymentTerm?: string | null;
   customerSnapshot?: CustomerSnapshot;

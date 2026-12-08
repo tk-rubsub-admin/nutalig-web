@@ -405,12 +405,22 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
     isSubmitting,
     t
   } = props;
+  const [showAllSuggestedSuppliers, setShowAllSuggestedSuppliers] = useState(false);
   const getLeadTimeOptionLabel = (option: LeadTimeConfig) =>
     option.nameTh || option.nameEn || option.code;
   const isLeadTimeOptionDisabled = (optionCode: string, currentLeadTimeId: number) =>
     quoteDraftLeadTimes.some(
       (leadTime) => leadTime.id !== currentLeadTimeId && leadTime.leadTimeCode === optionCode
     );
+  useEffect(() => {
+    if (!open) {
+      setShowAllSuggestedSuppliers(false);
+    }
+  }, [open]);
+
+  const visibleSuggestedSuppliers = showAllSuggestedSuppliers
+    ? suggestedSuppliers
+    : suggestedSuppliers.slice(0, 3);
   const renderSupplierCard = (item: Supplier) => {
     const supplierId = item.supplierId || item.id;
     const existingQuote = supplierId ? latestSupplierQuoteBySupplierId[supplierId] : null;
@@ -520,7 +530,7 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
                           border: `1px solid ${BRAND_COLORS.green}`,
                           borderRadius: 2,
                           p: 2,
-                          backgroundColor: BRAND_UI.sandTint
+                          backgroundColor: BRAND_UI.greenTint
                         }}>
                         <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 0.5 }}>
                           Supplier แนะนำ
@@ -528,7 +538,22 @@ export function SupplierQuoteDialog(props: SupplierQuoteDialogProps): ReactEleme
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                           Supplier ที่มีความสามารถตรงกับ Product ของ RFQ
                         </Typography>
-                        <Stack spacing={1.25}>{suggestedSuppliers.map(renderSupplierCard)}</Stack>
+                        <Stack spacing={1.25}>{visibleSuggestedSuppliers.map(renderSupplierCard)}</Stack>
+                        {suggestedSuppliers.length > 3 ? (
+                          <Button
+                            size="small"
+                            variant="text"
+                            onClick={() => setShowAllSuggestedSuppliers((current) => !current)}
+                            sx={{
+                              mt: 1,
+                              alignSelf: 'center',
+                              color: BRAND_COLORS.green
+                            }}>
+                            {showAllSuggestedSuppliers
+                              ? 'แสดงน้อยลง'
+                              : `แสดงเพิ่มเติม (${suggestedSuppliers.length - 3})`}
+                          </Button>
+                        ) : null}
                       </Box>
                     ) : null}
 

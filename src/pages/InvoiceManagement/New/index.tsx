@@ -192,12 +192,14 @@ function SummaryInput({
   label,
   value,
   strong = false,
-  onChange
+  onChange,
+  disabled = false
 }: {
   label: string;
   value: number;
   strong?: boolean;
   onChange: (value: number) => void;
+  disabled?: boolean;
 }): ReactElement {
   return (
     <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
@@ -207,6 +209,7 @@ function SummaryInput({
       <TextField
         type="number"
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value || 0))}
         sx={{
           width: { xs: '100%', sm: 220 },
@@ -248,6 +251,7 @@ export default function NewInvoice(): ReactElement {
   const [draft, setDraft] = useState<InvoiceCreateDraft>(createDraft());
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [invoiceItemQuantities, setInvoiceItemQuantities] = useState<Record<number, number>>({});
   const useStyles = makeStyles({
     tableHeader: {
       border: `2px solid ${BRAND_COLORS.sand}`,
@@ -322,6 +326,11 @@ export default function NewInvoice(): ReactElement {
 
   useEffect(() => {
     setDraft(createDraft(salesOrder, invoiceExpireDays));
+    setInvoiceItemQuantities(
+      Object.fromEntries(
+        (salesOrder?.items || []).map((item) => [item.id, Number(item.quantity || 0)])
+      )
+    );
   }, [salesOrder, invoiceExpireDays]);
 
   const openedInvoiceAmount = useMemo(() => {
@@ -340,15 +349,38 @@ export default function NewInvoice(): ReactElement {
     [relatedInvoices]
   );
 
-  const availableInvoiceBaseAmount = useMemo(() => {
-    const subTotal = Number(draft.subTotal || 0);
-    const discount = Number(draft.discount || 0);
-    return Math.max(subTotal - discount - openedInvoiceAmount, 0);
-  }, [draft.discount, draft.subTotal, openedInvoiceAmount]);
-
   const selectedPaymentSchedule = requestedPaymentScheduleId
     ? paymentSchedules.find((schedule) => schedule.id === requestedPaymentScheduleId)
     : paymentSchedules.find((schedule) => schedule.status === 'UNINVOICED');
+  const isLastInstallment = Boolean(
+    selectedPaymentSchedule &&
+    selectedPaymentSchedule.installmentNo === selectedPaymentSchedule.installmentCount
+  );
+  const isFirstInstallment = Boolean(
+    selectedPaymentSchedule && selectedPaymentSchedule.installmentNo === 1
+  );
+  const invoiceItemsSubTotal = useMemo(
+    () =>
+      (salesOrder?.items || []).reduce(
+        (total, item) =>
+          total +
+          Number(item.unitPrice || 0) *
+          Number(invoiceItemQuantities[item.id] ?? item.quantity ?? 0),
+        0
+      ),
+    [invoiceItemQuantities, salesOrder?.items]
+  );
+  const availableInvoiceBaseAmount = useMemo(() => {
+    const subTotal = isLastInstallment ? invoiceItemsSubTotal : Number(draft.subTotal || 0);
+    const discount = Number(draft.discount || 0);
+    return Math.max(subTotal - discount - openedInvoiceAmount, 0);
+  }, [
+    draft.discount,
+    draft.subTotal,
+    invoiceItemsSubTotal,
+    isLastInstallment,
+    openedInvoiceAmount
+  ]);
 
   const summary = useMemo(() => {
     const paymentTerm = draft.paymentTerm;
@@ -359,28 +391,45 @@ export default function NewInvoice(): ReactElement {
     const remainingAmount = Math.max(baseAmount - openedInvoiceAmount, 0);
     const installments = PAYMENT_TERM_INSTALLMENTS[paymentTerm];
     const installmentPercent = installments?.[openedInvoiceCount];
+    const scheduleSubTotal = selectedPaymentSchedule
+      ? isLastInstallment
+        ? invoiceItemsSubTotal
+        : Number(selectedPaymentSchedule.expectedSubTotal || 0)
+      : subTotal;
+    const remainingScheduleSubTotal =
+      selectedPaymentSchedule && isLastInstallment
+        ? Math.max(scheduleSubTotal - openedInvoiceAmount, 0)
+        : scheduleSubTotal;
+    const appliedDiscount = selectedPaymentSchedule
+      ? isLastInstallment
+        ? Math.min(Math.max(discount, 0), remainingScheduleSubTotal)
+        : 0
+      : Math.max(discount, 0);
     const depositAmount = selectedPaymentSchedule
-      ? Number(selectedPaymentSchedule.expectedSubTotal || 0)
+      ? Math.max(remainingScheduleSubTotal - appliedDiscount, 0)
       : installmentPercent === undefined
         ? remainingAmount
         : Math.min((baseAmount * installmentPercent) / 100, remainingAmount);
     const vat = selectedPaymentSchedule
-      ? Number(selectedPaymentSchedule.expectedVat || 0)
+      ? isLastInstallment
+        ? draft.isVat
+          ? depositAmount * 0.07
+          : 0
+        : Number(selectedPaymentSchedule.expectedVat || 0)
       : draft.isVat
         ? depositAmount * 0.07
         : 0;
     const grandTotal = selectedPaymentSchedule
-      ? Number(selectedPaymentSchedule.expectedAmount || depositAmount + vat)
+      ? isLastInstallment
+        ? depositAmount + vat
+        : Number(selectedPaymentSchedule.expectedAmount || depositAmount + vat)
       : depositAmount + vat;
-    const scheduleSubTotal = selectedPaymentSchedule
-      ? Number(selectedPaymentSchedule.expectedSubTotal || 0)
-      : subTotal;
 
     return {
-      subTotal: scheduleSubTotal,
-      discount: selectedPaymentSchedule ? 0 : discount,
-      openedInvoiceAmount: selectedPaymentSchedule ? 0 : openedInvoiceAmount,
-      remainingAmount: selectedPaymentSchedule ? scheduleSubTotal : remainingAmount,
+      subTotal: remainingScheduleSubTotal,
+      discount: appliedDiscount,
+      openedInvoiceAmount: selectedPaymentSchedule && !isLastInstallment ? 0 : openedInvoiceAmount,
+      remainingAmount: selectedPaymentSchedule ? remainingScheduleSubTotal : remainingAmount,
       depositAmount,
       vat,
       grandTotal
@@ -390,9 +439,13 @@ export default function NewInvoice(): ReactElement {
     draft.isVat,
     draft.paymentTerm,
     draft.subTotal,
+    invoiceItemsSubTotal,
+    invoiceItemQuantities,
     openedInvoiceAmount,
     openedInvoiceCount,
-    selectedPaymentSchedule
+    salesOrder?.items,
+    selectedPaymentSchedule,
+    isLastInstallment
   ]);
 
   const handleSubmit = async () => {
@@ -420,7 +473,8 @@ export default function NewInvoice(): ReactElement {
           deliveryDate: draft.deliveryDate || undefined,
           remark: draft.remark?.trim() || undefined,
           subTotal: Number(selectedPaymentSchedule ? summary.depositAmount : draft.subTotal || 0),
-          discount: selectedPaymentSchedule ? 0 : Number(draft.discount || 0),
+          discount:
+            selectedPaymentSchedule && !isLastInstallment ? 0 : Number(summary.discount || 0),
           amount: Number(summary.depositAmount || 0),
           vat: Number(summary.vat || 0),
           grandTotal: Number(summary.grandTotal || 0),
@@ -428,6 +482,12 @@ export default function NewInvoice(): ReactElement {
           installmentNo: openedInvoiceCount + 1,
           installmentCount: PAYMENT_TERM_INSTALLMENTS[draft.paymentTerm]?.length || 2,
           paymentScheduleId: selectedPaymentSchedule?.id,
+          items: isLastInstallment
+            ? salesOrder.items.map((item) => ({
+              salesOrderDetailId: item.id,
+              quantity: Number(invoiceItemQuantities[item.id] ?? item.quantity ?? 0)
+            }))
+            : undefined,
           customerSnapshot: draft.customerSnapshot
         }),
         {
@@ -493,12 +553,8 @@ export default function NewInvoice(): ReactElement {
                 value={salesOrder?.salesOrderNo}
               />
               <Info
-                label="ยอดที่เปิดใบแจ้งหนี้ไปแล้ว"
-                value={formatNumber(summary.openedInvoiceAmount)}
-              />
-              <Info
-                label="ยอดคงเหลือที่ออกใบแจ้งหนี้ได้"
-                value={formatNumber(availableInvoiceBaseAmount)}
+                label={t('documentManagement.invoice.currency')}
+                value={salesOrder?.currency || 'THB'}
               />
               <TextField
                 type="date"
@@ -526,10 +582,6 @@ export default function NewInvoice(): ReactElement {
                   setDraft((previous) => ({ ...previous, deliveryDate: event.target.value }))
                 }
                 InputLabelProps={{ shrink: true }}
-              />
-              <Info
-                label={t('documentManagement.invoice.currency')}
-                value={salesOrder?.currency || 'THB'}
               />
             </Stack>
           </Grid>
@@ -560,11 +612,16 @@ export default function NewInvoice(): ReactElement {
                 customer={(billingCustomer || salesOrder?.customer) as any}
                 snapshot={draft.customerSnapshot}
                 isVat={draft.isVat}
-                onSnapshotChange={(snapshot) => setDraft((previous) => ({ ...previous, customerSnapshot: snapshot }))}
+                onSnapshotChange={(snapshot) =>
+                  setDraft((previous) => ({ ...previous, customerSnapshot: snapshot }))
+                }
               />
               <TextField
                 select
-                disabled={summary.openedInvoiceAmount > 0}
+                disabled={
+                  (Boolean(selectedPaymentSchedule) && !isFirstInstallment) ||
+                  summary.openedInvoiceAmount > 0
+                }
                 label={t('customerManagement.column.paymentTerm')}
                 value={draft.paymentTerm}
                 onChange={(event) =>
@@ -681,10 +738,27 @@ export default function NewInvoice(): ReactElement {
                         {formatNumber(item.unitPrice || 0)}
                       </TableCell>
                       <TableCell align="right" className={classes.fitContentCell}>
-                        {formatNumber(item.quantity || 0)}
+                        <TextField
+                          type="number"
+                          size="small"
+                          value={invoiceItemQuantities[item.id] ?? item.quantity ?? 0}
+                          disabled={!isLastInstallment}
+                          inputProps={{ min: 0, step: 'any' }}
+                          onChange={(event) => {
+                            const value = Number(event.target.value);
+                            setInvoiceItemQuantities((previous) => ({
+                              ...previous,
+                              [item.id]: Number.isFinite(value) ? value : 0
+                            }));
+                          }}
+                          sx={{ width: 120 }}
+                        />
                       </TableCell>
                       <TableCell align="right" className={classes.fitContentCell}>
-                        {formatNumber(item.amount || 0)}
+                        {formatNumber(
+                          Number(item.unitPrice || 0) *
+                          Number(invoiceItemQuantities[item.id] ?? item.quantity ?? 0)
+                        )}
                       </TableCell>
                     </TableRow>
                   ))
@@ -729,7 +803,8 @@ export default function NewInvoice(): ReactElement {
               <Divider />
               {selectedPaymentSchedule ? (
                 <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 0.5 }}>
-                  {`ยอดเต็มของใบแจ้งหนี้ งวดที่ ${selectedPaymentSchedule.installmentNo}/${selectedPaymentSchedule.installmentCount}`}
+                  {`ยอดเต็มของใบแจ้งหนี้ งวดที่ ${selectedPaymentSchedule.installmentNo}/${selectedPaymentSchedule.installmentCount
+                    }${isLastInstallment ? ' (งวดสุดท้าย)' : ''}`}
                 </Typography>
               ) : (
                 <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 0.5 }}>
@@ -742,7 +817,8 @@ export default function NewInvoice(): ReactElement {
               />
               <SummaryInput
                 label={t('documentManagement.invoice.summarySection.discount')}
-                value={summary.discount}
+                value={isLastInstallment ? Number(draft.discount || 0) : summary.discount}
+                disabled={Boolean(selectedPaymentSchedule) && !isLastInstallment}
                 onChange={(value) =>
                   setDraft((previous) => ({
                     ...previous,

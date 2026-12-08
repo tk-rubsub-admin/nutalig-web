@@ -84,6 +84,7 @@ export interface CreateSalesOrderRequestV1 {
     freight?: number;
     isVat: boolean;
     quotationNo: string;
+    customerPurchaseOrderNo?: string;
     shippingType?: string | null | undefined;
     shipping: string;
     requestCoa?: boolean;
@@ -112,6 +113,8 @@ export interface SalesOrderV1 {
     salesOrderNo: string;
     rfqId: string | null;
     quotationNo: string | null;
+  customerPurchaseOrderNo?: string | null;
+    customerPurchaseOrderNo?: string | null;
     docDate: string | null;
     expireDate: string | null;
     deliveryDate: string | null;
@@ -231,6 +234,7 @@ export interface UpdateSalesOrderRequestV1 {
     deliveryDate?: string | null;
     coSaleId?: string | null;
     quotationNo?: string | null;
+    customerPurchaseOrderNo?: string | null;
     subTotal?: number;
     commission?: number;
     coSaleCommission?: number | null;

@@ -109,6 +109,7 @@ interface InvoiceDetailParams {
 }
 
 interface InvoiceDraft {
+  customerPurchaseOrderNo: string;
   dueDate: string;
   deliveryDate: string;
   paymentTerm: string;
@@ -131,6 +132,7 @@ const toDateInputValue = (value?: string | null) => {
 const createDraft = (invoice?: InvoiceRecord | null): InvoiceDraft => {
   const customer = invoice?.customer as any;
   return {
+    customerPurchaseOrderNo: invoice?.customerPurchaseOrderNo || '',
     dueDate: toDateInputValue(invoice?.dueDate),
     deliveryDate: toDateInputValue(invoice?.deliveryDate),
     paymentTerm: invoice?.customerPaymentTerm?.code || customer?.customerPaymentTerm?.code || '',
@@ -556,6 +558,7 @@ export default function InvoiceDetail(): ReactElement {
     }
 
     const payload: UpdateInvoiceRequest = {
+      customerPurchaseOrderNo: draft.customerPurchaseOrderNo || null,
       dueDate: draft.dueDate || null,
       deliveryDate: draft.deliveryDate || null,
       customerPaymentTerm: draft.paymentTerm || null,
@@ -1015,6 +1018,16 @@ export default function InvoiceDetail(): ReactElement {
                     label={t('documentManagement.invoice.referenceSalesOrder')}
                     value={invoice?.salesOrderNo}
                   />
+                  {isEditing ? (
+                    <TextField
+                      label="เลขที่ใบสั่งซื้อของลูกค้า"
+                      value={draft.customerPurchaseOrderNo}
+                      onChange={(event) => setDraft((previous) => ({ ...previous, customerPurchaseOrderNo: event.target.value }))}
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  ) : (
+                    <Info label="เลขที่ใบสั่งซื้อของลูกค้า" value={invoice?.customerPurchaseOrderNo} />
+                  )}
                   <Info label={t('documentManagement.invoice.docDate')} value={invoice?.docDate} />
                   {isEditing ? (
                     <DatePicker

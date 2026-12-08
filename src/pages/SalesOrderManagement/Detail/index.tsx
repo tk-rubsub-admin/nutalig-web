@@ -149,6 +149,7 @@ interface SalesOrderDraft {
   deliveryDate: string;
   coSaleId: string;
   quotationNo: string;
+  customerPurchaseOrderNo: string;
   shippingType: string;
   shipping: string;
   subTotal: number;
@@ -276,6 +277,7 @@ function createDraft(salesOrder?: SalesOrderV1): SalesOrderDraft {
     deliveryDate: toDateInput(salesOrder?.deliveryDate),
     coSaleId: salesOrder?.coSaleId || '',
     quotationNo: salesOrder?.quotationNo || '',
+    customerPurchaseOrderNo: salesOrder?.customerPurchaseOrderNo || '',
     shippingType: salesOrder?.shippingType || '',
     shipping: salesOrder?.shipping || '',
     subTotal: Number(salesOrder?.subTotal || 0),
@@ -1046,6 +1048,7 @@ export default function SalesOrderDetail(): ReactElement {
       deliveryDate: draft.deliveryDate || null,
       coSaleId: draft.coSaleId || null,
       quotationNo: draft.quotationNo,
+      customerPurchaseOrderNo: draft.customerPurchaseOrderNo || null,
       subTotal: editableSubTotal,
       discount: Number(draft.discount || 0),
       freight: Number(draft.freight || 0),
@@ -1454,6 +1457,16 @@ export default function SalesOrderDetail(): ReactElement {
                     </TextField>
                   ) : (
                     <Info label="อ้างอิงใบเสนอราคา" value={salesOrder?.quotationNo} />
+                  )}
+                  {isEditing ? (
+                    <TextField
+                      label="เลขที่ใบสั่งซื้อของลูกค้า"
+                      value={draft.customerPurchaseOrderNo}
+                      onChange={(event) => updateDraftField('customerPurchaseOrderNo', event.target.value)}
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  ) : (
+                    <Info label="เลขที่ใบสั่งซื้อของลูกค้า" value={salesOrder?.customerPurchaseOrderNo} />
                   )}
                   {isEditing ? (
                     <TextField

@@ -307,6 +307,7 @@ export default function NewReceipt(): ReactElement {
           isVat={Number(invoice?.vatRate || 0) > 0}
           readOnly
         />
+        <br />
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}

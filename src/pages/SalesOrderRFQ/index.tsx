@@ -153,6 +153,7 @@ interface SaleOrderRFQFormValues {
   shipping: string;
   docDate: dayjs.Dayjs | string;
   effectiveDate: dayjs.Dayjs | string;
+  customerPurchaseOrderNo: string;
   urgentOrder: boolean;
   customerId: string;
   customerAddressId: string;
@@ -1072,6 +1073,7 @@ export default function SalesOrderRFQ(): JSX.Element {
       shipping: '',
       docDate: today,
       effectiveDate: salesOrderDefaultEffectiveDate,
+      customerPurchaseOrderNo: '',
       urgentOrder: false,
       customerId: '',
       customerAddressId: '',
@@ -1651,6 +1653,7 @@ export default function SalesOrderRFQ(): JSX.Element {
       freight: 0,
       isVat: formik.values.isVat,
       quotationNo: quotationNo,
+      customerPurchaseOrderNo: formik.values.customerPurchaseOrderNo.trim() || undefined,
       shippingType: formik.values.shippingType || null,
       shipping: formik.values.shipping,
       requestCoa: formik.values.requestCoa,
@@ -2058,6 +2061,16 @@ export default function SalesOrderRFQ(): JSX.Element {
                   formik.setFieldValue('endDeliveryDate', startDate.format(DEFAULT_DATE_FORMAT));
                 }
               }}
+            />
+          </GridTextField>
+
+          <GridTextField item xs={12} sm={3} style={{ paddingTop: '30px' }}>
+            <TextField
+              fullWidth
+              label="เลขที่ใบสั่งซื้อของลูกค้า"
+              value={formik.values.customerPurchaseOrderNo}
+              onChange={(event) => formik.setFieldValue('customerPurchaseOrderNo', event.target.value)}
+              InputLabelProps={{ shrink: true }}
             />
           </GridTextField>
 

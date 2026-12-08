@@ -11,6 +11,7 @@ export interface CreateInvoiceRequest {
   dueDate?: string;
   deliveryDate?: string;
   remark?: string;
+  customerPurchaseOrderNo?: string;
   subTotal?: number;
   discount?: number;
   amount?: number;
@@ -33,6 +34,7 @@ export interface UpdateInvoiceRequest {
   customerPaymentTerm?: string | null;
   customerSnapshot?: CustomerSnapshot;
   remark?: string | null;
+  customerPurchaseOrderNo?: string | null;
   items?: Array<{
     id: number;
     unitPrice: number;
@@ -107,6 +109,7 @@ export interface InvoiceItem {
 
 export interface InvoiceRecord {
   invoiceNo: string;
+  customerPurchaseOrderNo?: string | null;
   salesOrderNo: string | null;
   quotationNo: string | null;
   docDate: string | null;

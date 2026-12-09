@@ -52,7 +52,8 @@ const empty: TransportConfigurationRequest = {
   accountCode: 'DEFAULT',
   enabled: false,
   baseUrl: '',
-  market: 'TH'
+  market: 'TH',
+  settingsJson: ''
 };
 export default function TransportConfigurationManagement() {
   const useStyles = makeStyles({
@@ -100,7 +101,8 @@ export default function TransportConfigurationManagement() {
       accountCode: item.accountCode,
       enabled: item.enabled,
       baseUrl: item.baseUrl,
-      market: item.market || ''
+      market: item.market || '',
+      settingsJson: item.settingsJson || ''
     });
     setOpen(true);
   };
@@ -283,6 +285,19 @@ export default function TransportConfigurationManagement() {
                 value={form.baseUrl}
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                multiline
+                minRows={4}
+                label="Provider Settings (JSON)"
+                placeholder='{"vehicleTypeIds": [21, 22], "serviceTypes": ["CAR", "VAN"]}'
+                value={form.settingsJson || ''}
+                InputLabelProps={{ shrink: true }}
+                onChange={(e) => setForm({ ...form, settingsJson: e.target.value })}
+                helperText="เก็บเฉพาะค่าตั้งค่าของ Provider ที่ไม่ใช่ Secret"
               />
             </Grid>
             <Grid item xs={12}>

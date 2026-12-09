@@ -8,6 +8,7 @@ export interface TransportConfiguration {
   enabled: boolean;
   baseUrl: string;
   market?: string | null;
+  settingsJson?: string | null;
   apiKeyConfigured: boolean;
   apiSecretConfigured: boolean;
   webhookSecretConfigured: boolean;
@@ -23,6 +24,7 @@ export interface TransportConfigurationRequest {
   enabled: boolean;
   baseUrl: string;
   market: string;
+  settingsJson?: string;
   apiKey?: string;
   apiSecret?: string;
   webhookSecret?: string;

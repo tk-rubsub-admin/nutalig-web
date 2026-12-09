@@ -407,7 +407,7 @@ export default function InvoiceDetail(): ReactElement {
       return {
         subTotal,
         discount: Number(invoice.discount || 0),
-        amount: subTotal - Number(invoice.freight || 0),
+        amount: subTotal - Number(invoice.paidTotal || 0) - Number(invoice.freight || 0),
         vat,
         grandTotal,
         paidTotal: Number(invoice.paidTotal || 0),
@@ -417,7 +417,7 @@ export default function InvoiceDetail(): ReactElement {
     return {
       subTotal: Number(invoice?.subTotal || 0),
       discount: Number(invoice?.discount || 0),
-      amount: Number(invoice?.amount || 0),
+      amount: Number(invoice?.amount || 0) - Number(invoice?.paidTotal || 0),
       vat: Number(invoice?.vat || 0),
       grandTotal: Number(invoice?.grandTotal || 0),
       paidTotal: Number(invoice?.paidTotal || 0),
@@ -467,14 +467,14 @@ export default function InvoiceDetail(): ReactElement {
   );
   const canCancelInvoice = Boolean(
     invoice && ['DRAFT', 'ISSUED', 'AWAITING_VALIDATION'].includes(invoice.status)
-      && (hasPermission(PERMISSIONS.INVOICE_CREATE) || hasPermission(PERMISSIONS.INVOICE_REVERSE))
-      && !hasActiveReceipt
-      && !hasApprovedPayment
+    && (hasPermission(PERMISSIONS.INVOICE_CREATE) || hasPermission(PERMISSIONS.INVOICE_REVERSE))
+    && !hasActiveReceipt
+    && !hasApprovedPayment
   );
   const canVoidInvoice = Boolean(
     invoice && ['PARTIALLY_PAID', 'PAID'].includes(invoice.status)
-      && hasPermission(PERMISSIONS.INVOICE_REVERSE)
-      && !hasActiveReceipt
+    && hasPermission(PERMISSIONS.INVOICE_REVERSE)
+    && !hasActiveReceipt
   );
   const canDownloadInvoice = Boolean(invoice && !['DRAFT'].includes(invoice.status));
   const latestReceipt =

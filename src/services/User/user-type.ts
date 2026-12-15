@@ -4,6 +4,30 @@ export interface LoginRequest {
   userId: string;
 }
 
+export interface TemporaryLoginRequest {
+  username: string;
+  password: string;
+  deviceType: AppSessionDeviceType;
+}
+
+export interface CreateTemporaryCredentialRequest {
+  userId: string;
+  username: string;
+  password: string;
+  expiresAt: string;
+}
+
+export interface TemporaryCredential {
+  id: number;
+  username: string;
+  userId: string;
+  displayName?: string | null;
+  expiresAt: string;
+  enabled: boolean;
+  lastLoginAt?: string | null;
+  revokedAt?: string | null;
+}
+
 export type AppSessionDeviceType = 'DESKTOP' | 'MOBILE';
 
 export interface LoginResponse {

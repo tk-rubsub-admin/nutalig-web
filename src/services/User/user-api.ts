@@ -2,6 +2,7 @@
 import { api } from 'api/api';
 import {
     CreateNewUserRequest,
+    CreateTemporaryCredentialRequest,
     GetAllRole,
     GetAllRolePermission,
     InviteLineRegistrationResponse,
@@ -90,4 +91,21 @@ export const resetLineBinding = async (userId: string) => {
         .post(`/v1/admin/users/${userId}/reset-line-binding`)
         .then((response) => response.data);
     return response;
+};
+
+export const createTemporaryCredential = async (data: CreateTemporaryCredentialRequest) => {
+    const response = await api.post('/v1/admin/temporary-credentials', data);
+    return response.data;
+};
+
+export const revokeTemporaryCredential = async (id: number) => {
+    const response = await api.delete(`/v1/admin/temporary-credentials/${id}`);
+    return response.data;
+};
+
+export const revokeTemporaryCredentialByUsername = async (username: string) => {
+    const response = await api.delete(
+        `/v1/admin/temporary-credentials/by-username/${encodeURIComponent(username)}`
+    );
+    return response.data;
 };

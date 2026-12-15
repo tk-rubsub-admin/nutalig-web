@@ -4,7 +4,6 @@ import { Link } from '@material-ui/core';
 import dayjs from 'dayjs';
 import Compress from 'compress.js';
 import heic2any from 'heic2any';
-import { DateFieldComparisonBetween, DateFieldComparisonGreaterOrLess } from 'services/evme.types';
 
 export const DEFAULT_DATETIME_FORMAT = 'dd/MM/yyyy HH:mm';
 export const DEFAULT_DATETIME_FORMAT_MONTH_TEXT = 'DD MMM YYYY HH:mm';

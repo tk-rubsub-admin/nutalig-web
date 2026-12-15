@@ -1,6 +1,24 @@
 {
   "notes": [
     {
+      "version": "1.0.11",
+      "publishedAt": "16/12/2026 00:10",
+      "titleTh": "มีอะไรใหม่ในเวอร์ชันนี้",
+      "titleEn": "What's New in This Release",
+      "summaryTh": "ปรับปรุงประสบการณ์ใช้งาน",
+      "summaryEn": "Improved the user experience.",
+      "itemsTh": [
+        "เพิ่มการสร้าง Temporary login สำหรับผู้ใช้งาน",
+        "พิมพ์ใบตรวจงาน QC",
+        "Flexible การสร้างใบแจ้งหนี้"
+      ],
+      "itemsEn": [
+        "Added temporary login creation for users",
+        "Added QC inspection work order printing",
+        "Added flexible invoice creation"
+      ]
+    },
+    {
       "version": "1.0.10",
       "publishedAt": "06/12/2026 21:00",
       "titleTh": "มีอะไรใหม่ในเวอร์ชันนี้",

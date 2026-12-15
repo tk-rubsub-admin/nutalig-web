@@ -9,11 +9,12 @@ import {
   getUserProfile,
   lineLogin as lineLoginApi,
   lineRegister as lineRegisterApi,
+  temporaryLogin as temporaryLoginApi,
   login,
   logout,
   oneTimeLogin
 } from 'services/general-api';
-import { LineLoginRequest, LineRegisterRequest, LoginResponse, Role } from 'services/User/user-type';
+import { LineLoginRequest, LineRegisterRequest, LoginResponse, Role, TemporaryLoginRequest } from 'services/User/user-type';
 
 export const STORAGE_KEYS = {
   ROLE: 'nutalig:user_role',
@@ -45,6 +46,7 @@ interface AuthProps {
   logInWithOneTimeToken: (token: string) => Promise<string>;
   lineLogin: (req: LineLoginRequest) => Promise<LoginResponse>;
   lineRegister: (req: LineRegisterRequest) => Promise<LoginResponse>;
+  temporaryLogin: (req: TemporaryLoginRequest) => Promise<LoginResponse>;
   logOut: () => Promise<void>;
 
   setToken: (token: string) => void;
@@ -96,6 +98,7 @@ const Auth = createContext<AuthProps>({
   logInWithOneTimeToken: async () => '',
   lineLogin: async () => ({ status: '', data: { token: '' } }),
   lineRegister: async () => ({ status: '', data: { token: '' } }),
+  temporaryLogin: async () => ({ status: '', data: { token: '' } }),
   logOut: async () => undefined,
 
   setToken: () => undefined,
@@ -372,6 +375,24 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
     return response;
   };
 
+  const temporaryLogin = async (req: TemporaryLoginRequest): Promise<LoginResponse> => {
+    const response = await temporaryLoginApi(req);
+    const token =
+      typeof response?.data?.token === 'string'
+        ? response.data.token
+        : typeof (response as any)?.data?.accessToken === 'string'
+          ? (response as any).data.accessToken
+          : typeof (response as any)?.accessToken === 'string'
+            ? (response as any).accessToken
+            : '';
+    if (token) {
+      setToken(token);
+      await hydrateUserProfileFromBackend();
+      markReleaseNotePending();
+    }
+    return response;
+  };
+
   const logOut = async (): Promise<void> => {
     try {
       const uid = getUserId();
@@ -433,6 +454,7 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
         logInWithOneTimeToken,
         lineLogin,
         lineRegister,
+        temporaryLogin,
         logOut,
 
         setToken,

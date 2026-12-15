@@ -2,14 +2,32 @@ import {
   ArrowBackIos,
   Cancel,
   ContentCopy,
+  Delete,
   Edit,
   LinkOff,
+  Menu as MenuIcon,
   PersonAdd,
-  Save
+  Save,
+  VpnKey
 } from '@mui/icons-material';
-import { Avatar, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import {
+  Avatar,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Grid,
+  Menu,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography
+} from '@mui/material';
 import AddNewAdminDialog from 'dialogs/AdminManagement/AddNewAdminDialog';
 import ConfirmDialog from 'components/ConfirmDialog';
+import DatePicker from 'components/DatePicker';
 import PageTitle from 'components/PageTitle';
 import LoadingDialog from 'components/LoadingDialog';
 import { GridTextField, Wrapper } from 'components/Styled';
@@ -23,12 +41,23 @@ import { ROUTE_PATHS } from 'routes';
 import { getSystemConfig } from 'services/Config/config-api';
 import { getEmployee, updateEmployee } from 'services/Employee/employee-api';
 import { EmployeeRecord, UpdateEmployeeRequest } from 'services/Employee/employee-type';
-import { inviteLineRegistration, resetLineBinding } from 'services/User/user-api';
+import {
+  createTemporaryCredential,
+  inviteLineRegistration,
+  resetLineBinding,
+  revokeTemporaryCredentialByUsername
+} from 'services/User/user-api';
 import { copyText } from 'utils/copyContent';
 import toast from 'react-hot-toast';
 import * as Yup from 'yup';
 import { PERMISSIONS } from 'auth/permissions';
 import Can from 'auth/Can';
+import dayjs from 'dayjs';
+import { DEFAULT_DATE_FORMAT } from 'utils';
+
+function getDefaultTemporaryLoginExpiry(): string {
+  return dayjs().add(7, 'day').endOf('day').format('YYYY-MM-DDTHH:mm:ss');
+}
 
 interface EmployeeDetailParam {
   id: string;
@@ -55,7 +84,8 @@ function getUserRoleDisplay(user?: EmployeeRecord['userDto'] | null): string {
 }
 
 function resolveInviteLink(response: any): string {
-  const inviteUrl = response?.data?.inviteUrl || response?.data?.registrationUrl || response?.data?.url;
+  const inviteUrl =
+    response?.data?.inviteUrl || response?.data?.registrationUrl || response?.data?.url;
 
   if (typeof inviteUrl === 'string' && inviteUrl) {
     return inviteUrl;
@@ -64,7 +94,9 @@ function resolveInviteLink(response: any): string {
   const inviteToken = response?.data?.token || response?.data?.inviteToken;
 
   if (typeof inviteToken === 'string' && inviteToken) {
-    return `${window.location.origin}${ROUTE_PATHS.LINE_REGISTER}?token=${encodeURIComponent(inviteToken)}`;
+    return `${window.location.origin}${ROUTE_PATHS.LINE_REGISTER}?token=${encodeURIComponent(
+      inviteToken
+    )}`;
   }
 
   throw new Error('Invite link is invalid');
@@ -82,6 +114,13 @@ export default function EmployeeDetail(): JSX.Element {
   const [openCreateUserDialog, setOpenCreateUserDialog] = useState(false);
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
   const [isResettingLink, setIsResettingLink] = useState(false);
+  const [optionsAnchor, setOptionsAnchor] = useState<null | HTMLElement>(null);
+  const [tempLoginOpen, setTempLoginOpen] = useState(false);
+  const [tempLogin, setTempLogin] = useState({
+    username: '',
+    password: '',
+    expiresAt: getDefaultTemporaryLoginExpiry()
+  });
 
   const {
     data: employee,
@@ -186,6 +225,41 @@ export default function EmployeeDetail(): JSX.Element {
     }
   };
 
+  const handleCreateTemporaryLogin = async () => {
+    if (!employee?.userId) return;
+    try {
+      await createTemporaryCredential({
+        userId: employee.userId,
+        username: tempLogin.username,
+        password: tempLogin.password,
+        expiresAt: dayjs(tempLogin.expiresAt).toISOString()
+      });
+      toast.success('สร้าง Temp login สำเร็จ');
+      setTempLoginOpen(false);
+      setTempLogin({
+        username: '',
+        password: '',
+        expiresAt: getDefaultTemporaryLoginExpiry()
+      });
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'ไม่สามารถสร้าง Temp login ได้');
+    }
+  };
+
+  const handleRevokeTemporaryLogin = async () => {
+    const username = employee?.tempLogin?.username;
+    if (!username) return;
+
+    try {
+      await revokeTemporaryCredentialByUsername(username);
+      toast.success('ลบ Temp login สำเร็จ');
+      setVisibleConfirmationDialog(false);
+      await refetch();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'ไม่สามารถลบ Temp login ได้');
+    }
+  };
+
   const handleStartEdit = () => {
     formik.resetForm();
     setCanEdit(true);
@@ -197,6 +271,9 @@ export default function EmployeeDetail(): JSX.Element {
   };
 
   const isReadOnly = !canEdit;
+  const hasActiveTemporaryLogin = Boolean(
+    employee?.tempLogin && dayjs(employee.tempLogin.expiresAt).isAfter(dayjs())
+  );
 
   return (
     <Page>
@@ -212,7 +289,60 @@ export default function EmployeeDetail(): JSX.Element {
       />
       <PageTitle title={title} />
       <Wrapper>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ justifyContent: { sm: 'flex-end' } }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          useFlexGap
+          sx={{ justifyContent: { sm: 'flex-end' } }}>
+          <Button
+            variant="contained"
+            className="btn-slate-grey"
+            startIcon={<MenuIcon />}
+            onClick={(event) => setOptionsAnchor(event.currentTarget)}>
+            ตัวเลือก
+          </Button>
+          <Menu
+            anchorEl={optionsAnchor}
+            open={Boolean(optionsAnchor)}
+            onClose={() => setOptionsAnchor(null)}>
+            <Can permission={PERMISSIONS.TEMP_LOGIN_CREATE}>
+              {hasActiveTemporaryLogin ? (
+                <MenuItem
+                  onClick={() => {
+                    setOptionsAnchor(null);
+                    setActionType('revokeTempLogin');
+                    setTitleDialog('ลบ Temp login');
+                    setMsg(`ยืนยันการลบ Temp login ${employee?.tempLogin?.username || ''} หรือไม่`);
+                    setVisibleConfirmationDialog(true);
+                  }}>
+                  <Delete fontSize="small" sx={{ mr: 1 }} />
+                  ลบ Temp login
+                </MenuItem>
+              ) : (
+                <MenuItem
+                  disabled={!employee?.userId}
+                  onClick={() => {
+                    setOptionsAnchor(null);
+                    setTempLoginOpen(true);
+                  }}>
+                  <VpnKey fontSize="small" sx={{ mr: 1 }} />
+                  สร้าง Temp login
+                </MenuItem>
+              )}
+            </Can>
+            <Can permission={PERMISSIONS.EMPLOYEE_EDIT}>
+              {!canEdit && (
+                <MenuItem
+                  onClick={() => {
+                    setOptionsAnchor(null);
+                    handleStartEdit();
+                  }}>
+                  <Edit fontSize="small" sx={{ mr: 1 }} />
+                  {t('button.edit')}
+                </MenuItem>
+              )}
+            </Can>
+          </Menu>
           <Button
             variant="contained"
             className="btn-cool-grey"
@@ -243,15 +373,7 @@ export default function EmployeeDetail(): JSX.Element {
                   {t('button.update')}
                 </Button>
               </>
-            ) : (
-              <Button
-                variant="contained"
-                className="btn-emerald-green"
-                startIcon={<Edit />}
-                onClick={handleStartEdit}>
-                {t('button.edit')}
-              </Button>
-            )}
+            ) : null}
           </Can>
         </Stack>
 
@@ -574,6 +696,55 @@ export default function EmployeeDetail(): JSX.Element {
           )}
         </Grid>
       </Wrapper>
+      <Dialog open={tempLoginOpen} onClose={() => setTempLoginOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>สร้าง Temp login</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Typography color="text.secondary">
+              User: {employee?.userDto?.displayName || employee?.userId || '-'}
+            </Typography>
+            <TextField
+              fullWidth
+              label="Username"
+              value={tempLogin.username}
+              InputLabelProps={{ shrink: true }}
+              onChange={(event) => setTempLogin({ ...tempLogin, username: event.target.value })}
+            />
+            <TextField
+              fullWidth
+              type="password"
+              label="Password"
+              value={tempLogin.password}
+              InputLabelProps={{ shrink: true }}
+              onChange={(event) => setTempLogin({ ...tempLogin, password: event.target.value })}
+            />
+            <DatePicker
+              fullWidth
+              inputVariant="outlined"
+              InputLabelProps={{ shrink: true }}
+              disablePast
+              label="วันหมดอายุ"
+              format={DEFAULT_DATE_FORMAT}
+              value={dayjs(tempLogin.expiresAt).isValid() ? dayjs(tempLogin.expiresAt) : null}
+              onChange={(date) =>
+                setTempLogin({
+                  ...tempLogin,
+                  expiresAt: date?.isValid() ? date.endOf('day').format('YYYY-MM-DDTHH:mm:ss') : ''
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTempLoginOpen(false)}>ยกเลิก</Button>
+          <Button
+            variant="contained"
+            disabled={!tempLogin.username || !tempLogin.password || !tempLogin.expiresAt}
+            onClick={() => void handleCreateTemporaryLogin()}>
+            สร้าง
+          </Button>
+        </DialogActions>
+      </Dialog>
       <AddNewAdminDialog
         open={openCreateUserDialog}
         staffId={employee?.employeeId}
@@ -588,8 +759,12 @@ export default function EmployeeDetail(): JSX.Element {
         onConfirm={() => {
           if (actionType === 'update') {
             formik.handleSubmit();
+            setVisibleConfirmationDialog(false);
+          } else if (actionType === 'revokeTempLogin') {
+            void handleRevokeTemporaryLogin();
+          } else {
+            setVisibleConfirmationDialog(false);
           }
-          setVisibleConfirmationDialog(false);
         }}
         onCancel={() => setVisibleConfirmationDialog(false)}
         isShowCancelButton={true}

@@ -1,5 +1,5 @@
 import { api } from 'api/api';
-import { Pagination } from 'services/general-type';
+import { DownloadDocumentResponse, Pagination } from 'services/general-type';
 
 export type QcInspectionStatus = 'DRAFT' | 'SUBMITTED' | 'CONFIRMED' | 'CANCELLED';
 export type QcResultStatus = 'PENDING' | 'PASS' | 'PARTIAL_PASS' | 'NG' | 'HOLD' | 'LOSS';
@@ -76,4 +76,11 @@ export async function searchQcInspections(
 export async function getQcInspection(inspectionId: number): Promise<QcInspectionRecord> {
   const response = await api.get(`/v1/qc-inspections/${inspectionId}`);
   return response.data.data;
+}
+
+export async function getQcDoc(inspectionId: number): Promise<DownloadDocumentResponse> {
+  const response = await api.get(`/v1/qc-inspections/${inspectionId}/document`, {
+    params: { format: 'PDF', lang: 'TH' }
+  });
+  return response.data;
 }

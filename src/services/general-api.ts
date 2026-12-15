@@ -5,6 +5,7 @@ import {
   LineRegisterRequest,
   LoginRequest,
   LoginResponse,
+  TemporaryLoginRequest,
   UserProfileResponse
 } from './User/user-type';
 import { UploadFileResponse } from './general-type';
@@ -34,6 +35,13 @@ export const lineLogin = async (req: LineLoginRequest): Promise<LoginResponse> =
     .post('/v1/auth/line/login', req)
     .then((response) => response.data);
 
+  return response;
+};
+
+export const temporaryLogin = async (req: TemporaryLoginRequest): Promise<LoginResponse> => {
+  const response: LoginResponse = await api
+    .post('/v1/auth/temporary/login', req)
+    .then((response) => response.data);
   return response;
 };
 

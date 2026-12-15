@@ -8,8 +8,6 @@ export interface QcWaitingItem {
   purchaseOrderNo: string;
   deliveryId: number;
   deliveryNo: string;
-  goodReceiptDetailId: number;
-  deliveryDetailId: number;
   productName?: string | null;
   componentName?: string | null;
   lotNo?: string | null;
@@ -17,6 +15,16 @@ export interface QcWaitingItem {
   allocatedQuantity: number;
   availableQuantity: number;
   qcStatus: 'WAITING_QC' | 'IN_PROGRESS';
+  details: Array<{
+    goodReceiptDetailId: number;
+    deliveryDetailId: number;
+    productName?: string | null;
+    componentName?: string | null;
+    lotNo?: string | null;
+    receivedQuantity: number;
+    allocatedQuantity: number;
+    availableQuantity: number;
+  }>;
 }
 
 export interface CreateQcInspectionRequest {

@@ -55,6 +55,11 @@ export interface EmployeeUserDetail {
   employeeId: string | null;
 }
 
+export interface TemporaryLoginSummary {
+  username: string;
+  expiresAt: string;
+}
+
 export interface EmployeeRecord {
   employeeId: string;
   firstNameTh: string | null;
@@ -70,6 +75,7 @@ export interface EmployeeRecord {
   isLineConnected?: boolean;
   userId?: string | null;
   userDto?: EmployeeUserDetail | null;
+  tempLogin?: TemporaryLoginSummary | null;
 }
 
 export interface GetEmployeesResponse {

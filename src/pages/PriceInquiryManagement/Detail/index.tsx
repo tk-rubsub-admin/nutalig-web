@@ -2190,6 +2190,18 @@ export default function RFQDetail(): ReactElement {
       }
     }
   });
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get('openUrgentApproval') !== '1' || !rfq?.urgentApproval) {
+      return;
+    }
+
+    setUrgentRejectReason(rfq.urgentApproval.rejectReason || '');
+    setVisibleUrgentDetailDialog(true);
+    searchParams.delete('openUrgentApproval');
+    const nextSearch = searchParams.toString();
+    history.replace(`${location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
+  }, [history, location.pathname, location.search, rfq?.urgentApproval]);
   const isQuoteAndInquiryActionDisabled = ['NEW', 'REQUESTED_INFO'].includes(rfq?.status || '');
   const isAttachmentUploadVisible = !['QUOTED', 'QUOTATION_ISSUED', 'CANCELED', 'CLOSED', 'CONFIRMED_PRICE'].includes(
     rfq?.status || ''

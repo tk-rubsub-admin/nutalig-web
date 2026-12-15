@@ -65,7 +65,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { IoPencil } from 'react-icons/io5';
 import { useQuery } from 'react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from 'routes';
 import { openDocumentPreview } from 'utils/documentPreview';
 import { getActivityHistory } from 'services/ActivityHistory/activity-history-api';
@@ -273,6 +273,7 @@ export default function InvoiceDetail(): ReactElement {
   const { id } = useParams<InvoiceDetailParams>();
   const { getRole, hasPermission } = useAuth();
   const history = useHistory();
+  const location = useLocation();
   const { t } = useTranslation();
   const theme = useTheme();
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
@@ -346,6 +347,20 @@ export default function InvoiceDetail(): ReactElement {
     getRole() === ROLES.SUPER_ADMIN &&
     invoice?.requiredApprove === true &&
     invoice?.requiredApproveStatus === 'PENDING_APPROVAL';
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get('openPaymentTermApproval') !== '1' || !invoice) {
+      return;
+    }
+
+    if (shouldShowRequiredApproveDialog) {
+      setUrgentRejectReason('');
+      setIsRequiredApproveDialogOpen(true);
+    }
+    searchParams.delete('openPaymentTermApproval');
+    const nextSearch = searchParams.toString();
+    history.replace(`${location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
+  }, [history, invoice, location.pathname, location.search, shouldShowRequiredApproveDialog]);
   const { data: customerPaymentTermList = [] } = useQuery(
     ['invoice-customer-payment-term', GROUP_CODE.CUSTOMER_PAYMENT_TERM],
     () => getSystemConfig(GROUP_CODE.CUSTOMER_PAYMENT_TERM),

@@ -107,6 +107,7 @@ import {
 } from 'services/SaleOrder/sale-order-api';
 import {
   getSalesOrderPaymentSchedules,
+  replaceSalesOrderPaymentPlan,
   SalesOrderPaymentSchedule
 } from 'services/SaleOrder/sale-order-api';
 import {
@@ -339,7 +340,41 @@ export default function SalesOrderDetail(): ReactElement {
   const { hasRole } = useAuth();
   const theme = useTheme();
   const isDownSm = useMediaQuery(theme.breakpoints.down('sm'));
-  const [tab, setTab] = useState<'detail' | 'history' | 'payment'>('detail');
+  const availableTabs: Array<'detail' | 'payment' | 'history'> = ['detail', 'payment', 'history'];
+  const [tab, setTab] = useState<'detail' | 'history' | 'payment'>(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const requestedTab = searchParams.get('tab') as 'detail' | 'payment' | 'history' | null;
+    if (requestedTab && availableTabs.includes(requestedTab)) return requestedTab;
+
+    const requestedIndex = Number(searchParams.get('tabIndex'));
+    if (
+      searchParams.has('tabIndex') &&
+      Number.isInteger(requestedIndex) &&
+      requestedIndex >= 0 &&
+      requestedIndex < availableTabs.length
+    ) {
+      return availableTabs[requestedIndex];
+    }
+    return 'detail';
+  });
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const requestedTab = searchParams.get('tab') as 'detail' | 'payment' | 'history' | null;
+    if (requestedTab && availableTabs.includes(requestedTab)) {
+      setTab(requestedTab);
+      return;
+    }
+
+    const requestedIndex = Number(searchParams.get('tabIndex'));
+    if (
+      searchParams.has('tabIndex') &&
+      Number.isInteger(requestedIndex) &&
+      requestedIndex >= 0 &&
+      requestedIndex < availableTabs.length
+    ) {
+      setTab(availableTabs[requestedIndex]);
+    }
+  }, [location.search]);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [quotationNoError, setQuotationNoError] = useState(false);
@@ -360,6 +395,12 @@ export default function SalesOrderDetail(): ReactElement {
   const [cancelSalesOrderDialogOpen, setCancelSalesOrderDialogOpen] = useState(false);
   const [cancelSalesOrderReason, setCancelSalesOrderReason] = useState('');
   const [actionMenuAnchorEl, setActionMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const [customPlanOpen, setCustomPlanOpen] = useState(false);
+  const [customPlanMode, setCustomPlanMode] = useState<'AMOUNT' | 'PERCENTAGE' | 'QUANTITY'>('AMOUNT');
+  const [customPlanRows, setCustomPlanRows] = useState<
+    Array<{ id: number | null; amount: string; percentage: string; dueDate: string; itemAllocations: Array<{ salesOrderDetailId: number; quantity: string }> }>
+  >([]);
+  const [isSavingCustomPlan, setIsSavingCustomPlan] = useState(false);
   const useStyles = makeStyles({
     tableHeader: {
       border: `2px solid ${BRAND_COLORS.sand}`,
@@ -419,6 +460,18 @@ export default function SalesOrderDetail(): ReactElement {
     enabled: Boolean(id),
     refetchOnWindowFocus: false
   });
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get('openUrgentApproval') !== '1' || !salesOrder?.urgentRequest) {
+      return;
+    }
+
+    setUrgentRejectReason(salesOrder.urgentRejectReason || '');
+    setVisibleUrgentDetailDialog(true);
+    searchParams.delete('openUrgentApproval');
+    const nextSearch = searchParams.toString();
+    history.replace(`${location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
+  }, [history, location.pathname, location.search, salesOrder?.urgentRequest]);
 
   const { data: paymentTerms = [] } = useQuery(
     ['sales-order-payment-terms'],
@@ -457,11 +510,95 @@ export default function SalesOrderDetail(): ReactElement {
     }
   );
 
-  const { data: paymentSchedules = [], refetch: refetchPaymentSchedules } = useQuery<SalesOrderPaymentSchedule[]>(
+  const { data: paymentSchedules = [], refetch: refetchPaymentSchedules } = useQuery<
+    SalesOrderPaymentSchedule[]
+  >(
     ['sales-order-payment-schedules', salesOrder?.salesOrderNo],
     () => getSalesOrderPaymentSchedules(salesOrder!.salesOrderNo),
     { enabled: Boolean(salesOrder?.salesOrderNo), refetchOnWindowFocus: false }
   );
+
+  const isPaymentScheduleLocked = (schedule: SalesOrderPaymentSchedule) =>
+    Boolean(schedule.invoiceNo) || Number(schedule.paidAmount || 0) > 0;
+
+  const openCustomPlanEditor = () => {
+    setCustomPlanMode('AMOUNT');
+    setCustomPlanRows(
+      paymentSchedules.map((schedule) => ({
+        id: schedule.id,
+        amount: String(schedule.expectedAmount ?? ''),
+        percentage: String(schedule.percentage ?? ''),
+        dueDate: schedule.dueDate || salesOrder?.paymentScheduleDate || '',
+        itemAllocations: (schedule.itemAllocations || []).map((item) => ({
+          salesOrderDetailId: item.salesOrderDetailId,
+          quantity: String(item.quantity ?? '')
+        }))
+      }))
+    );
+    setCustomPlanOpen(true);
+  };
+
+  const saveCustomPlan = async () => {
+    if (!salesOrder?.salesOrderNo) return;
+    const lockedIds = new Set(
+      paymentSchedules.filter(isPaymentScheduleLocked).map((schedule) => schedule.id)
+    );
+    const editableRows = customPlanRows.filter((row) => row.id === null || !lockedIds.has(row.id));
+    if (!editableRows.length) {
+      toast.error('ไม่พบงวดที่สามารถแก้ไขได้');
+      return;
+    }
+    if (customPlanRows.some((row) => !row.dueDate)) {
+      toast.error('กรุณาระบุวันครบกำหนดทุกงวด');
+      return;
+    }
+    const lockedAmount = paymentSchedules
+      .filter((schedule) => lockedIds.has(schedule.id))
+      .reduce((sum, schedule) => sum + Number(schedule.expectedAmount || 0), 0);
+    const remainingAmount = Number(salesOrder.grandTotal || 0) - lockedAmount;
+    const enteredTotal = editableRows.reduce(
+      (sum, row) => sum + Number(customPlanMode === 'AMOUNT' ? row.amount : row.percentage),
+      0
+    );
+    const expectedTotal = customPlanMode === 'AMOUNT' ? remainingAmount : 100;
+    if (customPlanMode !== 'QUANTITY' && editableRows.some((row) => Number(customPlanMode === 'AMOUNT' ? row.amount : row.percentage) < 0)) {
+      toast.error('จำนวนเงินหรือเปอร์เซ็นต์ต้องไม่ติดลบ');
+      return;
+    }
+    if (customPlanMode !== 'QUANTITY' && Math.abs(enteredTotal - expectedTotal) > 0.01) {
+      toast.error(
+        customPlanMode === 'AMOUNT'
+          ? `ยอดงวดที่แก้ไขต้องรวม ${formatNumber(remainingAmount)} ${salesOrder.currency || ''}`
+          : 'เปอร์เซ็นต์ของงวดที่แก้ไขต้องรวม 100%'
+      );
+      return;
+    }
+    setIsSavingCustomPlan(true);
+    try {
+      await replaceSalesOrderPaymentPlan(salesOrder.salesOrderNo, {
+        inputMode: customPlanMode,
+        schedules: customPlanRows.map((row) => ({
+          id: row.id,
+          amount: customPlanMode === 'AMOUNT' ? Number(row.amount) : undefined,
+          percentage: customPlanMode === 'PERCENTAGE' ? Number(row.percentage) : undefined,
+          dueDate: row.dueDate,
+          itemAllocations: customPlanMode === 'QUANTITY'
+            ? row.itemAllocations.map((item) => ({
+                salesOrderDetailId: item.salesOrderDetailId,
+                quantity: Number(item.quantity || 0)
+              }))
+            : undefined
+        }))
+      });
+      toast.success('บันทึกแผนการชำระเงินแล้ว');
+      setCustomPlanOpen(false);
+      await Promise.all([refetch(), refetchPaymentSchedules(), refetchInvoices()]);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'ไม่สามารถบันทึกแผนการชำระเงินได้');
+    } finally {
+      setIsSavingCustomPlan(false);
+    }
+  };
 
   const { data: relatedReceiptsResponse, isFetching: isReceiptFlowFetching } = useQuery(
     ['sales-order-receipts', salesOrder?.salesOrderNo],
@@ -617,14 +754,13 @@ export default function SalesOrderDetail(): ReactElement {
   }, [salesOrder?.grandTotal, salesOrder?.paidTotal]);
 
   const invoicedTotal = useMemo(
-    () => relatedInvoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0),
+    () => relatedInvoices
+      .filter((invoice) => invoice.status !== 'CANCELLED')
+      .reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0),
     [relatedInvoices]
   );
 
-  const handleChangeTab = (
-    _event: SyntheticEvent,
-    value: 'detail' | 'history' | 'payment'
-  ) => {
+  const handleChangeTab = (_event: SyntheticEvent, value: 'detail' | 'history' | 'payment') => {
     setTab(value);
   };
 
@@ -1098,7 +1234,12 @@ export default function SalesOrderDetail(): ReactElement {
       });
       setIsEditing(false);
       setQuotationNoError(false);
-      await Promise.all([refetch(), refetchHistory(), refetchInvoices(), refetchPaymentSchedules()]);
+      await Promise.all([
+        refetch(),
+        refetchHistory(),
+        refetchInvoices(),
+        refetchPaymentSchedules()
+      ]);
     } finally {
       setIsSaving(false);
     }
@@ -1338,7 +1479,11 @@ export default function SalesOrderDetail(): ReactElement {
               {productionTimelines.map((timeline) => (
                 <Box
                   key={timeline.purchaseOrderNo}
-                  sx={{ p: { xs: 1.5, sm: 2 }, border: `1px solid ${BRAND_COLORS.sand}`, borderRadius: 2 }}>
+                  sx={{
+                    p: { xs: 1.5, sm: 2 },
+                    border: `1px solid ${BRAND_COLORS.sand}`,
+                    borderRadius: 2
+                  }}>
                   <PurchaseOrderProductionSteps
                     timeline={timeline}
                     purchaseOrderStatus={timeline.purchaseOrderStatus}
@@ -1364,7 +1509,9 @@ export default function SalesOrderDetail(): ReactElement {
               <SalesOrderDeliveryTimeline deliveries={timeline.deliveries} />
             ))
           ) : (
-            <Typography color="text.secondary">ยังไม่มี Purchase Order สำหรับใบยืนยันสั่งซื้อนี้</Typography>
+            <Typography color="text.secondary">
+              ยังไม่มี Purchase Order สำหรับใบยืนยันสั่งซื้อนี้
+            </Typography>
           )}
         </Stack>
 
@@ -1462,11 +1609,16 @@ export default function SalesOrderDetail(): ReactElement {
                     <TextField
                       label="เลขที่ใบสั่งซื้อของลูกค้า"
                       value={draft.customerPurchaseOrderNo}
-                      onChange={(event) => updateDraftField('customerPurchaseOrderNo', event.target.value)}
+                      onChange={(event) =>
+                        updateDraftField('customerPurchaseOrderNo', event.target.value)
+                      }
                       InputLabelProps={{ shrink: true }}
                     />
                   ) : (
-                    <Info label="เลขที่ใบสั่งซื้อของลูกค้า" value={salesOrder?.customerPurchaseOrderNo} />
+                    <Info
+                      label="เลขที่ใบสั่งซื้อของลูกค้า"
+                      value={salesOrder?.customerPurchaseOrderNo}
+                    />
                   )}
                   {isEditing ? (
                     <TextField
@@ -1547,8 +1699,7 @@ export default function SalesOrderDetail(): ReactElement {
                       label="เงื่อนไขการชำระเงิน"
                       value={draft.paymentTerm}
                       onChange={(event) => updateDraftField('paymentTerm', event.target.value)}
-                      disabled={paymentTerms.length === 0}
-                    >
+                      disabled={paymentTerms.length === 0}>
                       <MenuItem value="">-</MenuItem>
                       {paymentTerms.map((term) => (
                         <MenuItem key={term.code} value={term.code}>
@@ -1789,7 +1940,12 @@ export default function SalesOrderDetail(): ReactElement {
                         <Typography
                           variant="body2"
                           fontWeight={700}
-                          sx={{ backgroundColor: BRAND_UI.greenTint, px: 1.5, py: 1, borderRadius: 1 }}>
+                          sx={{
+                            backgroundColor: BRAND_UI.greenTint,
+                            px: 1.5,
+                            py: 1,
+                            borderRadius: 1
+                          }}>
                           {rfqId ? `RFQ: ${rfqId}` : 'รายการเพิ่มเติม'}
                         </Typography>
                         {items.map(({ item, index }) => (
@@ -1814,12 +1970,20 @@ export default function SalesOrderDetail(): ReactElement {
                                   justifyContent="center"
                                   alignItems="center"
                                   className={classes.productImage}
-                                  sx={{ color: BRAND_UI.mutedText, fontSize: 11, textAlign: 'center', px: 1 }}>
+                                  sx={{
+                                    color: BRAND_UI.mutedText,
+                                    fontSize: 11,
+                                    textAlign: 'center',
+                                    px: 1
+                                  }}>
                                   ไม่มีรูป
                                 </Stack>
                               )}
                               <Stack spacing={0.35} sx={{ minWidth: 0, flex: 1 }}>
-                                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  fontWeight={700}>
                                   รายการที่ {item.lineNo || index + 1}
                                 </Typography>
                                 {isEditing ? (
@@ -2280,7 +2444,8 @@ export default function SalesOrderDetail(): ReactElement {
                         justifyContent="space-between"
                         alignItems="center"
                         spacing={2}>
-                        <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
+                        <Typography
+                          sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
                           ค่าคอมเซลล์นอกต่อชิ้น
                         </Typography>
                         <TextField
@@ -2306,7 +2471,8 @@ export default function SalesOrderDetail(): ReactElement {
                         justifyContent="space-between"
                         alignItems="center"
                         spacing={2}>
-                        <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
+                        <Typography
+                          sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
                           ค่าคอมเซลล์นอกต่อชิ้น
                         </Typography>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>
@@ -2472,21 +2638,27 @@ export default function SalesOrderDetail(): ReactElement {
                   spacing={1}>
                   <Typography variant="h6">การชำระเงินลูกค้า</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    เงื่อนไข: {salesOrder?.paymentTerm?.nameTh || salesOrder?.paymentTerm?.code || '-'}
+                    เงื่อนไข:{' '}
+                    {salesOrder?.paymentTerm?.nameTh || salesOrder?.paymentTerm?.code || '-'}
                   </Typography>
                 </Stack>
                 <Grid container spacing={1.5}>
                   <Grid item xs={12} sm={6} md={3}>
                     <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: BRAND_UI.sandTint }}>
-                      <Typography variant="caption" color="text.secondary">ยอด Sales Order</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        ยอด Sales Order
+                      </Typography>
                       <Typography sx={{ fontWeight: 700 }}>
-                        {formatNumber(Number(salesOrder?.grandTotal || 0))} {salesOrder?.currency || ''}
+                        {formatNumber(Number(salesOrder?.grandTotal || 0))}{' '}
+                        {salesOrder?.currency || ''}
                       </Typography>
                     </Box>
                   </Grid>
                   <Grid item xs={12} sm={6} md={3}>
                     <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: '#eff6ff' }}>
-                      <Typography variant="caption" color="text.secondary">ออกใบแจ้งหนี้แล้ว</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        ออกใบแจ้งหนี้แล้ว
+                      </Typography>
                       <Typography sx={{ fontWeight: 700, color: '#1d4ed8' }}>
                         {formatNumber(invoicedTotal)} {salesOrder?.currency || ''}
                       </Typography>
@@ -2494,17 +2666,23 @@ export default function SalesOrderDetail(): ReactElement {
                   </Grid>
                   <Grid item xs={12} sm={6} md={3}>
                     <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: '#ecfdf5' }}>
-                      <Typography variant="caption" color="text.secondary">ชำระแล้ว</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        ชำระแล้ว
+                      </Typography>
                       <Typography sx={{ fontWeight: 700, color: '#047857' }}>
-                        {formatNumber(Number(salesOrder?.paidTotal || 0))} {salesOrder?.currency || ''}
+                        {formatNumber(Number(salesOrder?.paidTotal || 0))}{' '}
+                        {salesOrder?.currency || ''}
                       </Typography>
                     </Box>
                   </Grid>
                   <Grid item xs={12} sm={6} md={3}>
                     <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: '#fff7ed' }}>
-                      <Typography variant="caption" color="text.secondary">คงเหลือ</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        คงเหลือ
+                      </Typography>
                       <Typography sx={{ fontWeight: 700, color: '#c2410c' }}>
-                        {formatNumber(Number(salesOrder?.outstandingTotal || 0))} {salesOrder?.currency || ''}
+                        {formatNumber(Number(salesOrder?.outstandingTotal || 0))}{' '}
+                        {salesOrder?.currency || ''}
                       </Typography>
                     </Box>
                   </Grid>
@@ -2557,11 +2735,31 @@ export default function SalesOrderDetail(): ReactElement {
                     </Stack>
                   </Box>
                 </Stack>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, mt: 1 }}>
-                  แผนการชำระเงิน
-                </Typography>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
+                  <Box>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                      แผนการชำระเงิน
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {salesOrder?.paymentPlanType === 'CUSTOM'
+                        ? 'กำหนดเอง'
+                        : 'ตามเงื่อนไขการชำระเงิน'}
+                    </Typography>
+                  </Box>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<NoteAdd />}
+                    onClick={openCustomPlanEditor}
+                    disabled={!paymentSchedules.length}>
+                    แก้ไขแผน
+                  </Button>
+                </Stack>
                 <TableContainer sx={{ border: `1px solid ${BRAND_COLORS.sand}`, borderRadius: 2 }}>
-                  <Table size="small" aria-label="sales order payment schedule" sx={{ minWidth: 760 }}>
+                  <Table
+                    size="small"
+                    aria-label="sales order payment schedule"
+                    sx={{ minWidth: 760 }}>
                     <TableHead>
                       <TableRow sx={{ backgroundColor: BRAND_UI.sandTint }}>
                         <TableCell>งวด</TableCell>
@@ -2580,13 +2778,23 @@ export default function SalesOrderDetail(): ReactElement {
                         <TableRow key={schedule.id} hover>
                           <TableCell>{`${schedule.installmentNo}/${schedule.installmentCount}`}</TableCell>
                           <TableCell align="right">{formatNumber(schedule.percentage)}%</TableCell>
-                          <TableCell align="right">{formatNumber(schedule.expectedSubTotal)}</TableCell>
+                          <TableCell align="right">
+                            {formatNumber(schedule.expectedSubTotal)}
+                          </TableCell>
                           <TableCell align="right">{formatNumber(schedule.expectedVat)}</TableCell>
-                          <TableCell align="right">{formatNumber(schedule.expectedAmount)}</TableCell>
+                          <TableCell align="right">
+                            {formatNumber(schedule.expectedAmount)}
+                          </TableCell>
                           <TableCell align="right">{formatNumber(schedule.paidAmount)}</TableCell>
-                          <TableCell align="right">{formatNumber(schedule.outstandingAmount)}</TableCell>
+                          <TableCell align="right">
+                            {formatNumber(schedule.outstandingAmount)}
+                          </TableCell>
                           <TableCell align="center">
-                            <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
+                            <Stack
+                              direction="row"
+                              spacing={0.5}
+                              alignItems="center"
+                              justifyContent="center">
                               <Chip
                                 size="small"
                                 color={
@@ -2630,12 +2838,43 @@ export default function SalesOrderDetail(): ReactElement {
                               ) : null}
                             </Stack>
                           </TableCell>
-                          <TableCell>{schedule.invoiceNo || '-'}</TableCell>
+                          <TableCell>
+                            <Stack
+                              direction="row"
+                              spacing={0.5}
+                              alignItems="center"
+                              justifyContent="center">
+                              {schedule.invoiceNo ? (
+                                <>
+                                  {schedule.invoiceNo}
+                                  <Tooltip title="ดูใบแจ้งหนี้งวดนี้">
+                                    <IconButton
+                                      size="small"
+                                      color="primary"
+                                      aria-label={`ดูใบแจ้งหนี้งวดที่ ${schedule.invoiceNo}`}
+                                      onClick={() => {
+                                        const invoiceDetailPath = ROUTE_PATHS.INVOICE_DETAIL.replace(
+                                          ':id',
+                                          schedule.invoiceNo || ''
+                                        );
+                                        window.open(invoiceDetailPath, '_blank', 'noopener,noreferrer');
+                                      }}>
+                                      <OpenInNew fontSize="small" />
+                                    </IconButton>
+                                  </Tooltip>
+                                </>
+                              ) : (
+                                '-'
+                              )}
+                            </Stack>
+                          </TableCell>
                         </TableRow>
                       ))}
                       {!paymentSchedules.length ? (
                         <TableRow>
-                          <TableCell colSpan={9} align="center">ยังไม่มี Payment Schedule</TableCell>
+                          <TableCell colSpan={9} align="center">
+                            ยังไม่มี Payment Schedule
+                          </TableCell>
                         </TableRow>
                       ) : null}
                     </TableBody>
@@ -2771,6 +3010,154 @@ export default function SalesOrderDetail(): ReactElement {
           </GridSearchSection>
         </TabPanel>
       </Wrapper>
+
+      <Dialog
+        open={customPlanOpen}
+        onClose={() => !isSavingCustomPlan && setCustomPlanOpen(false)}
+        fullWidth
+        maxWidth="lg">
+        <DialogTitle>แก้ไขแผนการชำระเงินแบบกำหนดเอง</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              งวดที่มีใบแจ้งหนี้หรือมีการชำระเงินแล้วจะถูกล็อกไว้ และยอดงวดใหม่จะจัดสรรจากยอดคงเหลือ
+            </Typography>
+            <Stack direction={isDownSm ? 'column' : 'row'} spacing={2} alignItems={isDownSm ? 'stretch' : 'center'}>
+              <TextField
+                select
+                size="small"
+                label="รูปแบบการระบุยอด"
+                value={customPlanMode}
+                onChange={(event) => setCustomPlanMode(event.target.value as 'AMOUNT' | 'PERCENTAGE' | 'QUANTITY')}
+                sx={{ minWidth: 220 }}>
+                <MenuItem value="AMOUNT">ระบุเป็นจำนวนเงิน</MenuItem>
+                <MenuItem value="PERCENTAGE">ระบุเป็นเปอร์เซ็นต์</MenuItem>
+                <MenuItem value="QUANTITY">ระบุจำนวนชิ้นส่ง</MenuItem>
+              </TextField>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<NoteAdd />}
+                onClick={() =>
+                  setCustomPlanRows((rows) => [
+                    ...rows,
+                    { id: null, amount: '', percentage: '', dueDate: salesOrder?.paymentScheduleDate || '', itemAllocations: [] }
+                  ])
+                }>
+                เพิ่มงวด
+              </Button>
+            </Stack>
+            <TableContainer sx={{ border: `1px solid ${BRAND_COLORS.sand}`, borderRadius: 2 }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ backgroundColor: BRAND_UI.sandTint }}>
+                    <TableCell>งวด</TableCell>
+                    <TableCell>สถานะ</TableCell>
+                    <TableCell align="right">
+                      {customPlanMode === 'AMOUNT' ? 'จำนวนเงิน' : customPlanMode === 'PERCENTAGE' ? 'เปอร์เซ็นต์' : 'จำนวนชิ้นส่ง'}
+                    </TableCell>
+                    <TableCell>วันครบกำหนด</TableCell>
+                    <TableCell align="center">ดำเนินการ</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {customPlanRows.map((row, index) => {
+                    const source = paymentSchedules.find((schedule) => schedule.id === row.id);
+                    const locked = Boolean(source && isPaymentScheduleLocked(source));
+                    return (
+                      <TableRow key={`${row.id ?? 'new'}-${index}`}>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell>
+                          <Chip size="small" label={locked ? 'ล็อกแล้ว' : row.id ? 'แก้ไขได้' : 'งวดใหม่'} color={locked ? 'default' : 'primary'} />
+                        </TableCell>
+                        <TableCell align="right">
+                          {customPlanMode === 'QUANTITY' ? (
+                            <Stack spacing={1} sx={{ minWidth: 300 }}>
+                              {(salesOrder?.items || []).map((item) => {
+                                const allocation = row.itemAllocations.find((value) => value.salesOrderDetailId === item.id);
+                                return (
+                                  <Stack key={item.id} direction="row" spacing={1} alignItems="center">
+                                    <Typography variant="caption" sx={{ minWidth: 140, textAlign: 'left' }}>{item.name || `รายการ ${item.lineNo || item.id}`}</Typography>
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      label="ชิ้น"
+                                      value={allocation?.quantity || ''}
+                                      disabled={locked}
+                                      onChange={(event) => setCustomPlanRows((rows) => rows.map((value, valueIndex) => {
+                                        if (valueIndex !== index) return value;
+                                        const next = value.itemAllocations.filter((entry) => entry.salesOrderDetailId !== item.id);
+                                        next.push({ salesOrderDetailId: item.id, quantity: event.target.value });
+                                        return { ...value, itemAllocations: next };
+                                      }))}
+                                      inputProps={{ min: 0, step: '0.01' }}
+                                      sx={{ width: 120 }}
+                                    />
+                                    <Typography variant="caption" color="text.secondary">/ {formatNumber(item.quantity)}</Typography>
+                                  </Stack>
+                                );
+                              })}
+                            </Stack>
+                          ) : <TextField
+                            size="small"
+                            type="number"
+                            value={customPlanMode === 'AMOUNT' ? row.amount : row.percentage}
+                            disabled={locked}
+                            onChange={(event) =>
+                              setCustomPlanRows((rows) =>
+                                rows.map((item, itemIndex) =>
+                                  itemIndex === index
+                                    ? customPlanMode === 'AMOUNT'
+                                      ? { ...item, amount: event.target.value }
+                                      : { ...item, percentage: event.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            inputProps={{ min: 0, step: '0.01' }}
+                            sx={{ width: 150 }}
+                          />}
+                        </TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            type="date"
+                            value={row.dueDate}
+                            disabled={locked}
+                            onChange={(event) =>
+                              setCustomPlanRows((rows) =>
+                                rows.map((item, itemIndex) =>
+                                  itemIndex === index ? { ...item, dueDate: event.target.value } : item
+                                )
+                              )
+                            }
+                            InputLabelProps={{ shrink: true }}
+                          />
+                        </TableCell>
+                        <TableCell align="center">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            disabled={locked}
+                            onClick={() => setCustomPlanRows((rows) => rows.filter((_, itemIndex) => itemIndex !== index))}>
+                            <DeleteOutline fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCustomPlanOpen(false)} disabled={isSavingCustomPlan}>ยกเลิก</Button>
+          <Button variant="contained" onClick={saveCustomPlan} disabled={isSavingCustomPlan}>
+            {isSavingCustomPlan ? 'กำลังบันทึก...' : 'บันทึกแผนการชำระเงิน'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <DocumentLanguageDialog
         open={visibleSalesOrderLanguageDialog}
@@ -2967,7 +3354,9 @@ export default function SalesOrderDetail(): ReactElement {
 function Info({ label, value }: { label: string; value?: string | number | null }): ReactElement {
   return (
     <Stack spacing={0.25}>
-      <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>{label}</Typography>
+      <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
+        {label}
+      </Typography>
       <Typography variant="body2" sx={{ fontWeight: 500 }}>
         {value || '-'}
       </Typography>
@@ -2986,7 +3375,9 @@ function Summary({
 }): ReactElement {
   return (
     <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
-      <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>{label}</Typography>
+      <Typography sx={{ color: BRAND_UI.mutedText, fontSize: 12, fontWeight: 700 }}>
+        {label}
+      </Typography>
       <Typography variant="body2" sx={{ fontWeight: strong ? 700 : 500 }}>
         {formatNumber(value || 0)}
       </Typography>

@@ -20,6 +20,8 @@ import {
 import { ROLES } from 'auth/roles';
 import { PERMISSIONS } from 'auth/permissions';
 import { SidebarItemsType } from './Sidebar/types';
+import { Motorcycle } from '@material-ui/icons';
+import { PackageSearch } from 'lucide-react';
 
 export function useMenuItems() {
   const { t } = useTranslation();
@@ -157,18 +159,6 @@ export function useMenuItems() {
           title: t('sidebar.documentManagement.salesOrder'),
           href: ROUTE_PATHS.SALE_ORDER_MANAGEMENT,
           allowedPermission: [PERMISSIONS.SALES_ORDER_VIEW]
-        },
-        {
-          id: 'left_menu__my_purchase_order',
-          title: 'รายการสั่งซื้อของฉัน',
-          href: ROUTE_PATHS.MY_PURCHASE_ORDER_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.MY_PURCHASE_ORDER]
-        },
-        {
-          id: 'left_menu__purchase_order_production_calendar',
-          title: 'ติดตามสถานะออเดอร์',
-          href: ROUTE_PATHS.PURCHASE_ORDER_PRODUCTION_CALENDAR,
-          allowedPermission: [PERMISSIONS.PURCHASE_ORDER_TRACKING]
         }
       ]
     },
@@ -241,7 +231,61 @@ export function useMenuItems() {
           title: 'ใบรับสินค้า',
           href: ROUTE_PATHS.GOOD_RECEIPT_LIST,
           allowedPermission: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+        },
+        {
+          id: 'left_menu__purchase_order_sending',
+          title: 'ใบส่งสินค้า',
+          href: ROUTE_PATHS.GOOD_RECEIPT_LIST,
+          allowedPermission: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
         }
+      ]
+    }, {
+      id: 'left_menu__qc_management',
+      title: 'ฝ่าย QC',
+      icon: PackageSearch,
+      allowedPermission: [
+        PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW
+      ],
+      children: [
+        {
+          id: 'left_menu__awaiting_qc_management',
+          title: 'รอ QC',
+          href: ROUTE_PATHS.QC_WAITING_LIST,
+          allowedPermission: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+        },
+        {
+          id: 'left_menu__qc_management',
+          title: 'รายการ QC',
+          href: ROUTE_PATHS.QC_INSPECTION_LIST,
+          allowedPermission: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+        },
+        {
+          id: 'left_menu__claim_management',
+          title: 'เคลมสินค้า',
+          href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
+        }
+      ]
+    }, {
+      id: 'left_menu__transport_management',
+      title: 'ขนส่ง',
+      icon: Motorcycle,
+      allowedPermission: [
+        PERMISSIONS.TRANSPORT_CONFIG_VIEW
+      ],
+      children: [
+        {
+          id: 'left_menu__transport_configuration_management',
+          title: 'ตั้งค่าขนส่ง',
+          href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
+          allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
+        },
+        // {
+        //   id: 'left_menu__sameple_delivery',
+        //   title: 'จัดส่งตัวอย่าง',
+        //   href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
+        //   allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
+        // }
       ]
     },
     {
@@ -342,12 +386,6 @@ export function useMenuItems() {
           title: t('sidebar.systemConfigManagement.title'),
           href: ROUTE_PATHS.SYSTEM_CONFIG_MANAGEMENT,
           allowedPermission: [PERMISSIONS.SYSTEM_CONFIG_VIEW]
-        },
-        {
-          id: 'left_menu__transport_configuration_management',
-          title: 'Transport',
-          href: ROUTE_PATHS.TRANSPORT_CONFIGURATION_MANAGEMENT,
-          allowedPermission: [PERMISSIONS.TRANSPORT_CONFIG_VIEW]
         },
         {
           id: 'left_menu__scheduled_job_monitoring',

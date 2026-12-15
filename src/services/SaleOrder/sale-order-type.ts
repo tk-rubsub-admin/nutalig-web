@@ -142,6 +142,7 @@ export interface SalesOrderV1 {
     requestPo: boolean;
     paymentScheduleDate: string | null;
     paymentTerm?: SystemConfig | null;
+    paymentPlanType?: 'TERM' | 'CUSTOM';
     urgentRequest: boolean;
     urgentRequestReason: string | null;
     urgentRequestStatus: string | null;

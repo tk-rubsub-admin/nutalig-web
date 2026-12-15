@@ -297,6 +297,16 @@ export const getPurchaseOrderDeliveryReceiveContext = async (
   return response.data;
 };
 
+export const getPurchaseOrderDelivery = async (
+  purchaseOrderNo: string,
+  deliveryId: number
+) => {
+  const response = await api.get(
+    `/v1/purchase-orders/${purchaseOrderNo}/deliveries/${deliveryId}`
+  );
+  return response.data.data;
+};
+
 
 export const createPurchaseOrderDeliveryReceipt = async (
   purchaseOrderNo: string,

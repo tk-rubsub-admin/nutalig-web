@@ -585,6 +585,7 @@ export interface PurchaseOrderReceipt {
   destinationLocationName?: string | null;
   warehouseId?: number | null;
   scheduledDeliveryDate?: string | null;
+  scheduledQcDate?: string | null;
   receivedDate?: string | null;
   receivedBy?: PurchaseOrderReceiptUser | null;
   status?: PurchaseOrderReceiptStatus | null;
@@ -602,6 +603,7 @@ export interface PurchaseOrderReceiptUser {
 export interface CreatePurchaseOrderReceiptRequest {
   warehouseId?: number | null;
   receivedDate: string;
+  scheduledQcDate?: string | null;
   remark?: string | null;
   details: Array<{
     deliveryDetailId: number;

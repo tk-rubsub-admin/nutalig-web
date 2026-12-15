@@ -1269,6 +1269,18 @@ export default function RFQDetail(): ReactElement {
       }
     }
   });
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get('openCustomerTransferApproval') !== '1' || !rfq?.customerTransferApproval) {
+      return;
+    }
+
+    setCustomerTransferRejectReason(rfq.customerTransferApproval.rejectReason || '');
+    setVisibleCustomerTransferDetailDialog(true);
+    searchParams.delete('openCustomerTransferApproval');
+    const nextSearch = searchParams.toString();
+    history.replace(`${location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
+  }, [history, location.pathname, location.search, rfq?.customerTransferApproval]);
   const requestSpecialPriceTiers = useMemo(() => {
     const tiersByMoq = new Map<
       number,

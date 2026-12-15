@@ -243,6 +243,7 @@ export default function GoodReceiptList() {
                   <TableCell className={classes.tableHeader}>เลขที่ PO</TableCell>
                   <TableCell className={classes.tableHeader}>เลขเที่ยวส่ง</TableCell>
                   <TableCell className={classes.tableHeader}>วันที่นัดส่งลูกค้า</TableCell>
+                  <TableCell className={classes.tableHeader}>วันที่นัด QC</TableCell>
                   <TableCell className={classes.tableHeader}>วันที่รับสินค้า</TableCell>
                   <TableCell className={classes.tableHeader}>รับโดย</TableCell>
                   <TableCell className={classes.tableHeader}>สถานะ</TableCell>
@@ -260,6 +261,7 @@ export default function GoodReceiptList() {
                       <TableCell>{record.purchaseOrderNo}</TableCell>
                       <TableCell>{record.deliveryNo || '-'}</TableCell>
                       <TableCell>{formatDate(record.scheduledDeliveryDate)}</TableCell>
+                      <TableCell>{formatDate(record.scheduledQcDate)}</TableCell>
                       <TableCell>{formatDate(record.receivedDate)}</TableCell>
                       <TableCell>
                         {record.receivedBy?.displayName || record.receivedBy?.username || record.receivedBy?.id || '-'}

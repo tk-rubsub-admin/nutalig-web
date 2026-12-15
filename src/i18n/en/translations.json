@@ -1424,6 +1424,31 @@
       }
     }
   },
+  "transportConfiguration": {
+    "settings": {
+      "MOTOCYCLE": "Motorcycle",
+      "CAR": "Sedan",
+      "MPV": "MPV",
+      "SUV": "SUV",
+      "LD_BOX_TRUCK": "Box truck",
+      "LD_FENCE_TRUCK": "Fence truck",
+      "PICK_UP_TRUCK": "Pickup truck",
+      "TRUCK175": "1.75-ton truck",
+      "TRUCK330": "3.3-ton truck",
+      "BOX_TRUCK_JUMBO": "Mini truck"
+    },
+    "vehicleType": {
+      "MOTORCYCLE": "Motorcycle",
+      "SEDAN": "Sedan",
+      "PICKUP": "Pickup truck",
+      "VAN": "Van",
+      "SUV": "SUV",
+      "MINI_TRUCK": "Mini truck",
+      "TRUCK": "Truck",
+      "CAR": "Car",
+      "SUV": "SUV"
+    }
+  },
   "permissionManagement": {
     "title": "User Permission Management",
     "matrixTitle": "Role Permission Matrix",

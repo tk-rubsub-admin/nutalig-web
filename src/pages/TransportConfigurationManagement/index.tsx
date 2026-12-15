@@ -9,10 +9,7 @@ import {
 import {
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
+  FormControlLabel,
   Grid,
   MenuItem,
   Paper,
@@ -22,16 +19,18 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Switch,
   TextField,
   Typography
 } from '@mui/material';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from 'react-query';
 import toast from 'react-hot-toast';
 import ConfirmDialog from 'components/ConfirmDialog';
 import LoadingDialog from 'components/LoadingDialog';
 import PageTitle from 'components/PageTitle';
-import { Wrapper } from 'components/Styled';
+import { GridTextField, Wrapper } from 'components/Styled';
 import TransportProviderLogo from 'components/TransportProviderLogo';
 import { Page } from 'layout/LayoutRoute';
 import { usePermissions } from 'auth/PermissionContext';
@@ -41,6 +40,8 @@ import {
   listTransportConfigurations,
   TransportConfiguration,
   TransportConfigurationRequest,
+  TransportVehicle,
+  getTransportVehicles,
   testTransportConfiguration,
   updateTransportConfiguration
 } from 'services/Transport/transport-config-api';
@@ -53,8 +54,30 @@ const empty: TransportConfigurationRequest = {
   enabled: false,
   baseUrl: '',
   market: 'TH',
-  settingsJson: ''
+  settingsJson: '{\n  "locode": "TH BKK"\n}'
 };
+const LALAMOVE_VEHICLE_SETTING_KEYS = [
+  'MOTOCYCLE',
+  'CAR',
+  'MPV',
+  'SUV',
+  'LD_BOX_TRUCK',
+  'LD_FENCE_TRUCK',
+  'PICK_UP_TRUCK',
+  'TRUCK175',
+  'TRUCK330',
+  'BOX_TRUCK_JUMBO'
+] as const;
+
+function parseSettingsJson(settingsJson?: string) {
+  try {
+    const value = JSON.parse(settingsJson || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function TransportConfigurationManagement() {
   const useStyles = makeStyles({
     noResultMessage: {
@@ -72,19 +95,22 @@ export default function TransportConfigurationManagement() {
   });
 
   const classes = useStyles();
+  const { t } = useTranslation();
   const permissions = usePermissions();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<TransportConfiguration | null>(null);
   const [form, setForm] = useState(empty);
+  const settings = parseSettingsJson(form.settingsJson) as Record<string, unknown>;
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingId, setTestingId] = useState<number | null>(null);
-  const query = useQuery(
-    ['transport-configurations'],
-    listTransportConfigurations,
-    { refetchOnWindowFocus: false }
-  );
+  const [vehicles, setVehicles] = useState<TransportVehicle[]>([]);
+  const [vehiclesLoading, setVehiclesLoading] = useState(false);
+  const [vehiclesError, setVehiclesError] = useState(false);
+  const query = useQuery(['transport-configurations'], listTransportConfigurations, {
+    refetchOnWindowFocus: false
+  });
   const canEdit =
     permissions.has(PERMISSIONS.TRANSPORT_CONFIG_CREATE) ||
     permissions.has(PERMISSIONS.TRANSPORT_CONFIG_EDIT);
@@ -92,9 +118,11 @@ export default function TransportConfigurationManagement() {
   const openCreate = () => {
     setSelected(null);
     setForm(empty);
+    setVehicles([]);
+    setVehiclesError(false);
     setOpen(true);
   };
-  const openEdit = (item: TransportConfiguration) => {
+  const openEdit = async (item: TransportConfiguration) => {
     setSelected(item);
     setForm({
       provider: item.provider,
@@ -104,7 +132,18 @@ export default function TransportConfigurationManagement() {
       market: item.market || '',
       settingsJson: item.settingsJson || ''
     });
+    setVehicles([]);
+    setVehiclesError(false);
     setOpen(true);
+    setVehiclesLoading(true);
+    try {
+      setVehicles(await getTransportVehicles(item.id));
+    } catch {
+      setVehiclesError(true);
+      toast.error('ไม่สามารถโหลดรายการรถได้');
+    } finally {
+      setVehiclesLoading(false);
+    }
   };
   const save = async () => {
     setSaving(true);
@@ -135,19 +174,45 @@ export default function TransportConfigurationManagement() {
     }
   };
   const clearSecretForEdit = (field: 'apiKey' | 'apiSecret') => {
-    if (selected && ((field === 'apiKey' && selected.apiKeyConfigured) || (field === 'apiSecret' && selected.apiSecretConfigured)) && !form[field]) {
+    if (
+      selected &&
+      ((field === 'apiKey' && selected.apiKeyConfigured) ||
+        (field === 'apiSecret' && selected.apiSecretConfigured)) &&
+      !form[field]
+    ) {
       setForm({ ...form, [field]: '' });
     }
   };
+  const updateLalamoveSetting = (key: string, value: boolean) => {
+    setForm({
+      ...form,
+      settingsJson: JSON.stringify(
+        { ...parseSettingsJson(form.settingsJson), [key]: value },
+        null,
+        2
+      )
+    });
+  };
+  const enabledDelivereeVehicles = Array.isArray(settings.vehicles)
+    ? settings.vehicles.map((value) => String(value))
+    : [];
+  const updateDelivereeVehicleSetting = (mappingId: string, enabled: boolean) => {
+    const vehicleIds = new Set(enabledDelivereeVehicles);
+    if (enabled) vehicleIds.add(mappingId);
+    else vehicleIds.delete(mappingId);
+    const values = [...vehicleIds].map((value) => (/^\d+$/.test(value) ? Number(value) : value));
+    setForm({
+      ...form,
+      settingsJson: JSON.stringify({ ...settings, vehicles: values }, null, 2)
+    });
+  };
   return (
     <Page>
-      <PageTitle title="Transport" />
+      <PageTitle title="ตั้งค่าขนส่ง" />
       <Wrapper>
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography variant="h5" fontWeight={700}>
-              ตั้งค่า Transport
-            </Typography>
+            <Typography variant="h5" fontWeight={700} />
             {permissions.has(PERMISSIONS.TRANSPORT_CONFIG_CREATE) ? (
               <Button variant="contained" startIcon={<Add />} onClick={openCreate}>
                 เพิ่ม Transport
@@ -219,7 +284,10 @@ export default function TransportConfigurationManagement() {
                         </Button>
                       ) : null}
                       {canEdit ? (
-                        <Button size="small" startIcon={<Edit />} onClick={() => openEdit(item)}>
+                        <Button
+                          size="small"
+                          startIcon={<Edit />}
+                          onClick={() => void openEdit(item)}>
                           แก้ไข
                         </Button>
                       ) : (
@@ -237,11 +305,18 @@ export default function TransportConfigurationManagement() {
           ) : null}
         </Stack>
       </Wrapper>
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{selected ? 'แก้ไข' : 'เพิ่ม'} Transport Configuration</DialogTitle>
-        <DialogContent dividers>
-          <Grid container spacing={2} sx={{ pt: 1 }}>
-            <Grid item xs={12} sm={6}>
+      {open ? (
+        <Wrapper>
+          <Grid container spacing={1}>
+            <GridTextField item xs={12} sm={12}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="h6" fontWeight={700}>
+                  {selected ? 'แก้ไข' : 'เพิ่ม'} Transport Configuration
+                </Typography>
+                <Button onClick={() => setOpen(false)}>ยกเลิก</Button>
+              </Stack>
+            </GridTextField>
+            <GridTextField item xs={12} sm={6}>
               <TextField
                 fullWidth
                 select
@@ -250,7 +325,10 @@ export default function TransportConfigurationManagement() {
                 disabled={Boolean(selected)}
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) =>
-                  setForm({ ...form, provider: e.target.value as 'DELIVEREE' | 'LALAMOVE' })
+                  setForm({
+                    ...form,
+                    provider: e.target.value as 'DELIVEREE' | 'LALAMOVE'
+                  })
                 }>
                 <MenuItem value="LALAMOVE">
                   <TransportProviderLogo provider="LALAMOVE" />
@@ -259,8 +337,8 @@ export default function TransportConfigurationManagement() {
                   <TransportProviderLogo provider="DELIVEREE" />
                 </MenuItem>
               </TextField>
-            </Grid>
-            <Grid item xs={12} sm={6}>
+            </GridTextField>
+            <GridTextField item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Account Code"
@@ -268,8 +346,8 @@ export default function TransportConfigurationManagement() {
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) => setForm({ ...form, accountCode: e.target.value })}
               />
-            </Grid>
-            <Grid item xs={12} sm={6}>
+            </GridTextField>
+            <GridTextField item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Market"
@@ -277,61 +355,8 @@ export default function TransportConfigurationManagement() {
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) => setForm({ ...form, market: e.target.value })}
               />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Base URL"
-                value={form.baseUrl}
-                InputLabelProps={{ shrink: true }}
-                onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                multiline
-                minRows={4}
-                label="Provider Settings (JSON)"
-                placeholder='{"vehicleTypeIds": [21, 22], "serviceTypes": ["CAR", "VAN"]}'
-                value={form.settingsJson || ''}
-                InputLabelProps={{ shrink: true }}
-                onChange={(e) => setForm({ ...form, settingsJson: e.target.value })}
-                helperText="เก็บเฉพาะค่าตั้งค่าของ Provider ที่ไม่ใช่ Secret"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                type="password"
-                InputLabelProps={{ shrink: true }}
-                label="API Key (กรอกเมื่อต้องการเปลี่ยน)"
-                value={selected?.apiKeyConfigured && !form.apiKey ? '************' : form.apiKey || ''}
-                onFocus={() => clearSecretForEdit('apiKey')}
-                onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                type="password"
-                InputLabelProps={{ shrink: true }}
-                label="API Secret (กรอกเมื่อต้องการเปลี่ยน)"
-                value={selected?.apiSecretConfigured && !form.apiSecret ? '************' : form.apiSecret || ''}
-                onFocus={() => clearSecretForEdit('apiSecret')}
-                onChange={(e) => setForm({ ...form, apiSecret: e.target.value })}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                type="password"
-                InputLabelProps={{ shrink: true }}
-                label="Webhook Secret (กรอกเมื่อต้องการเปลี่ยน)"
-                onChange={(e) => setForm({ ...form, webhookSecret: e.target.value })}
-              />
-            </Grid>
-            <Grid item xs={12}>
+            </GridTextField>
+            <GridTextField item xs={12} sm={6}>
               <TextField
                 fullWidth
                 select
@@ -342,19 +367,197 @@ export default function TransportConfigurationManagement() {
                 <MenuItem value="true">เปิดใช้งาน</MenuItem>
                 <MenuItem value="false">ปิดใช้งาน</MenuItem>
               </TextField>
-            </Grid>
+            </GridTextField>
+            <GridTextField item xs={12}>
+              <TextField
+                fullWidth
+                label="Base URL"
+                value={form.baseUrl}
+                InputLabelProps={{ shrink: true }}
+                onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
+              />
+            </GridTextField>
+            <GridTextField item xs={12}>
+              <TextField
+                fullWidth
+                type="password"
+                InputLabelProps={{ shrink: true }}
+                label="API Key (กรอกเมื่อต้องการเปลี่ยน)"
+                value={
+                  selected?.apiKeyConfigured && !form.apiKey ? '************' : form.apiKey || ''
+                }
+                onFocus={() => clearSecretForEdit('apiKey')}
+                onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+              />
+            </GridTextField>
+            <GridTextField item xs={12}>
+              <TextField
+                fullWidth
+                type="password"
+                InputLabelProps={{ shrink: true }}
+                label="API Secret (กรอกเมื่อต้องการเปลี่ยน)"
+                value={
+                  selected?.apiSecretConfigured && !form.apiSecret
+                    ? '************'
+                    : form.apiSecret || ''
+                }
+                onFocus={() => clearSecretForEdit('apiSecret')}
+                onChange={(e) => setForm({ ...form, apiSecret: e.target.value })}
+              />
+            </GridTextField>
+            <GridTextField item xs={12}>
+              <TextField
+                fullWidth
+                type="password"
+                InputLabelProps={{ shrink: true }}
+                label="Webhook Secret (กรอกเมื่อต้องการเปลี่ยน)"
+                onChange={(e) => setForm({ ...form, webhookSecret: e.target.value })}
+              />
+            </GridTextField>
+            {form.provider === 'LALAMOVE' ? (
+              <>
+                <GridTextField item xs={12} sm={6}>
+                  <TextField
+                    fullWidth
+                    label="Lalamove Locode"
+                    value={typeof settings.locode === 'string' ? settings.locode : ''}
+                    InputLabelProps={{ shrink: true }}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        settingsJson: JSON.stringify(
+                          { ...settings, locode: e.target.value },
+                          null,
+                          2
+                        )
+                      })
+                    }
+                    helperText="ตัวอย่าง: TH BKK"
+                  />
+                </GridTextField>
+                <GridTextField item xs={12}>
+                  <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+                    Vehicle Settings
+                  </Typography>
+                  <Grid container spacing={1}>
+                    {LALAMOVE_VEHICLE_SETTING_KEYS.map((key) => (
+                      <Grid item xs={12} sm={6} md={4} key={key}>
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={settings[key] === true}
+                              onChange={(e) => updateLalamoveSetting(key, e.target.checked)}
+                            />
+                          }
+                          label={t(`transportConfiguration.settings.${key}`, key)}
+                        />
+                      </Grid>
+                    ))}
+                  </Grid>
+                </GridTextField>
+              </>
+            ) : (
+              <>
+                <GridTextField item xs={12}>
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={4}
+                    label="Provider Settings (JSON)"
+                    placeholder='{"vehicles": [242, 243, 244]}'
+                    value={form.settingsJson || ''}
+                    InputLabelProps={{ shrink: true }}
+                    onChange={(e) => setForm({ ...form, settingsJson: e.target.value })}
+                    helperText="เก็บเฉพาะค่าตั้งค่าของ Provider ที่ไม่ใช่ Secret"
+                  />
+                </GridTextField>
+                {selected && vehicles.length > 0 ? (
+                  <GridTextField item xs={12}>
+                    <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+                      Vehicle Settings
+                    </Typography>
+                    <Grid container spacing={1}>
+                      {vehicles.map((vehicle) => (
+                        <Grid item xs={12} sm={6} md={4} key={vehicle.mappingId}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={enabledDelivereeVehicles.includes(vehicle.mappingId)}
+                                onChange={(e) =>
+                                  updateDelivereeVehicleSetting(
+                                    vehicle.mappingId,
+                                    e.target.checked
+                                  )
+                                }
+                              />
+                            }
+                            label={`${vehicle.name} (${vehicle.mappingId})`}
+                          />
+                        </Grid>
+                      ))}
+                    </Grid>
+                  </GridTextField>
+                ) : null}
+              </>
+            )}
+            {selected ? (
+              <GridTextField item xs={12}>
+                <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+                  Vehicle Types
+                </Typography>
+                {vehiclesLoading ? <Typography>กำลังโหลดประเภทรถ...</Typography> : null}
+                {vehiclesError ? (
+                  <Typography color="error">ไม่สามารถโหลดประเภทรถจาก Provider ได้</Typography>
+                ) : null}
+                {!vehiclesLoading && !vehiclesError && vehicles.length === 0 ? (
+                  <Typography color="text.secondary">ไม่พบประเภทรถ</Typography>
+                ) : null}
+                {vehicles.length > 0 ? (
+                  <Table component={Paper} variant="outlined" size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>รหัส</TableCell>
+                        <TableCell>ชื่อ</TableCell>
+                        <TableCell>Normalized Type</TableCell>
+                        <TableCell>ขนาด / น้ำหนัก</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {vehicles.map((vehicle) => (
+                        <TableRow key={vehicle.mappingId}>
+                          <TableCell>{vehicle.mappingId}</TableCell>
+                          <TableCell>{vehicle.name}</TableCell>
+                          <TableCell>{vehicle.normalizedType || '-'}</TableCell>
+                          <TableCell>
+                            {[vehicle.length, vehicle.width, vehicle.height]
+                              .filter(Boolean)
+                              .map((item) => `${item?.value || '-'} ${item?.unit || ''}`)
+                              .join(' × ') || '-'}
+                            {vehicle.load
+                              ? ` / ${vehicle.load.value || '-'} ${vehicle.load.unit || ''}`
+                              : ''}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : null}
+              </GridTextField>
+            ) : null}
+            <GridTextField item xs={12} sm={12}>
+              <Stack direction="row" justifyContent="flex-end" spacing={1}>
+                <Button onClick={() => setOpen(false)}>ยกเลิก</Button>
+                <Button
+                  variant="contained"
+                  disabled={saving || !form.accountCode || !form.baseUrl}
+                  onClick={() => setConfirm(true)}>
+                  บันทึก
+                </Button>
+              </Stack>
+            </GridTextField>
           </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpen(false)}>ยกเลิก</Button>
-          <Button
-            variant="contained"
-            disabled={saving || !form.accountCode || !form.baseUrl}
-            onClick={() => setConfirm(true)}>
-            บันทึก
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </Wrapper>
+      ) : null}
       <ConfirmDialog
         open={confirm}
         title="ยืนยันบันทึก Configuration"

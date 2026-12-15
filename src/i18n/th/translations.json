@@ -1349,6 +1349,32 @@
       }
     }
   },
+  "transportConfiguration": {
+    "settings": {
+      "MOTOCYCLE": "รถจักรยานยนต์",
+      "CAR": "รถเก๋ง 4 ประตู",
+      "MPV": "รถอเนกประสงค์",
+      "SUV": "รถเอสยูวี",
+      "LD_BOX_TRUCK": "รถบรรทุกตู้ทึบ",
+      "LD_FENCE_TRUCK": "รถบรรทุกคอก",
+      "PICK_UP_TRUCK": "รถกระบะ",
+      "TRUCK175": "รถบรรทุก 1.75 ตัน",
+      "TRUCK330": "รถบรรทุก 3.3 ตัน",
+      "BOX_TRUCK_JUMBO": "รถบรรทุกขนาดเล็ก"
+    },
+    "vehicleType": {
+      "MOTORCYCLE": "รถจักรยานยนต์",
+      "SEDAN": "รถเก๋ง",
+      "PICKUP": "รถกระบะ",
+      "VAN": "รถตู้",
+      "SUV": "รถ SUV",
+      "MINI_TRUCK": "รถบรรทุกขนาดเล็ก",
+      "TRUCK": "รถบรรทุก",
+      "MINI_TRUCK": "รถบรรทุก 6 ล้อ",
+      "SUV": "รถเอสยูวี",
+      "CAR": "รถเก๋ง 4 ประตู"
+    }
+  },
   "permissionManagement": {
     "title": "จัดการสิทธิ์ผู้ใช้งาน",
     "matrixTitle": "ตารางสิทธิ์ตาม Role",
@@ -1378,7 +1404,10 @@
       "invoice": "ใบแจ้งหนี้",
       "purchase_order": "ใบสั่งซื้อ",
       "sales_order": "ใบยืนยันสั่งซื้อ",
-      "container": "ตู้คอนเทนเนอร์"
+      "container": "ตู้คอนเทนเนอร์",
+      "billing": "ใบวางบิล",
+      "claim": "เคลมสินค้า",
+      "payment": "การชำระเงิน"
     }
   },
   "warning": {

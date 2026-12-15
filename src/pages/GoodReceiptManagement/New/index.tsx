@@ -79,6 +79,7 @@ export default function PurchaseOrderReceivePage() {
   const [receipts, setReceipts] = useState<PurchaseOrderReceipt[]>([]);
   const [rows, setRows] = useState<ReceiptRow[]>([]);
   const [receivedDate, setReceivedDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [scheduledQcDate, setScheduledQcDate] = useState('');
   const [warehouseId, setWarehouseId] = useState('1');
   const [remark, setRemark] = useState('');
   const [loading, setLoading] = useState(true);
@@ -212,6 +213,7 @@ export default function PurchaseOrderReceivePage() {
       const request: CreatePurchaseOrderReceiptRequest = {
         warehouseId: 1,
         receivedDate,
+        scheduledQcDate: scheduledQcDate || null,
         remark: remark || null,
         details
       };
@@ -297,6 +299,16 @@ export default function PurchaseOrderReceivePage() {
               value={context.purchaseOrderNo || '-'}
               InputLabelProps={{ shrink: true }}
               InputProps={{ readOnly: true }}
+            />
+          </GridTextField>
+          <GridTextField item xs={12} sm={6}>
+            <TextField
+              fullWidth
+              type="date"
+              label="วันที่นัด QC"
+              value={scheduledQcDate}
+              onChange={(e) => setScheduledQcDate(e.target.value)}
+              InputLabelProps={{ shrink: true }}
             />
           </GridTextField>
           <GridTextField item xs={12} sm={6}>

@@ -1,4 +1,4 @@
-import { ArrowBack, Cancel, ReceiptLong } from '@mui/icons-material';
+import { ArrowBack, ArrowDropDown, Cancel, Event, Menu as MenuIcon, ReceiptLong } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -6,7 +6,15 @@ import {
   Card,
   CardContent,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Grid,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -14,6 +22,7 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  TextField,
   Typography,
   useMediaQuery,
   useTheme
@@ -29,7 +38,8 @@ import PageTitle from 'components/PageTitle';
 import { Wrapper } from 'components/Styled';
 import { Page } from 'layout/LayoutRoute';
 import { ROUTE_PATHS } from 'routes';
-import { getGoodReceipt, cancelGoodReceipt } from 'services/PurchaseOrder/good-receipt-api';
+import { getGoodReceipt, cancelGoodReceipt, scheduleGoodReceiptQcDate } from 'services/PurchaseOrder/good-receipt-api';
+import { getPurchaseOrderDelivery } from 'services/PurchaseOrder/purchase-order-api';
 
 const statusLabel = (status?: string | null) => (status === 'CANCELLED' ? 'ยกเลิก' : 'ยืนยันแล้ว');
 const formatDate = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY') : '-');
@@ -44,6 +54,10 @@ export default function GoodReceiptDetail() {
   const { receiptNo = '' } = useParams<{ receiptNo: string }>();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [scheduleQcOpen, setScheduleQcOpen] = useState(false);
+  const [scheduledQcDate, setScheduledQcDate] = useState('');
+  const [schedulingQc, setSchedulingQc] = useState(false);
+  const [operationMenuAnchorEl, setOperationMenuAnchorEl] = useState<null | HTMLElement>(null);
   const { data, isLoading, isError, refetch } = useQuery(
     ['good-receipt-detail', receiptNo],
     () => getGoodReceipt(receiptNo),
@@ -51,6 +65,11 @@ export default function GoodReceiptDetail() {
   );
 
   const receipt = data;
+  const deliveryQuery = useQuery(
+    ['good-receipt-delivery', receipt?.purchaseOrderNo, receipt?.deliveryId],
+    () => getPurchaseOrderDelivery(receipt!.purchaseOrderNo, receipt!.deliveryId),
+    { enabled: Boolean(receipt?.purchaseOrderNo && receipt?.deliveryId), refetchOnWindowFocus: false }
+  );
   const handleBack = () => {
     const returnToList = (location.state as any)?.returnToList;
     if (returnToList?.pathname) {
@@ -75,10 +94,28 @@ export default function GoodReceiptDetail() {
       setCancelling(false);
     }
   };
+  const openScheduleQc = () => {
+    setScheduledQcDate(receipt?.scheduledQcDate || '');
+    setScheduleQcOpen(true);
+  };
+  const isOperationMenuOpen = Boolean(operationMenuAnchorEl);
+  const saveScheduleQc = async () => {
+    setSchedulingQc(true);
+    try {
+      await scheduleGoodReceiptQcDate(receiptNo, scheduledQcDate || null);
+      toast.success('บันทึกวันที่นัด QC แล้ว');
+      setScheduleQcOpen(false);
+      await refetch();
+    } catch {
+      toast.error('บันทึกวันที่นัด QC ไม่สำเร็จ');
+    } finally {
+      setSchedulingQc(false);
+    }
+  };
 
   return (
     <Page>
-      <LoadingDialog open={isLoading || cancelling} />
+      <LoadingDialog open={isLoading || cancelling || schedulingQc} />
       <PageTitle title={`ใบรับสินค้าเลขที่ ${receiptNo}`} />
       <Wrapper>
         <Stack
@@ -93,9 +130,13 @@ export default function GoodReceiptDetail() {
           {receipt?.status !== 'CANCELLED' ? (
             <Button
               variant="contained"
-              startIcon={<Cancel />}
-              onClick={() => setCancelOpen(true)}>
-              ยกเลิกใบรับสินค้า
+              startIcon={<MenuIcon />}
+              endIcon={<ArrowDropDown />}
+              onClick={(event) => setOperationMenuAnchorEl(event.currentTarget)}
+              aria-controls={isOperationMenuOpen ? 'good-receipt-operation-menu' : undefined}
+              aria-haspopup="true"
+              aria-expanded={isOperationMenuOpen ? 'true' : undefined}>
+              ดำเนินการ
             </Button>
           ) : null}
           <Button startIcon={<ArrowBack />} onClick={handleBack}>
@@ -122,8 +163,16 @@ export default function GoodReceiptDetail() {
                       <Typography>{receipt.deliveryNo || receipt.deliveryId}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={4}>
+                      <Typography color="text.secondary">เลข Tracking</Typography>
+                      <Typography>{deliveryQuery.data?.trackingNumber || '-'}</Typography>
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
                       <Typography color="text.secondary">วันที่รับสินค้า</Typography>
                       <Typography>{formatDate(receipt.receivedDate)}</Typography>
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <Typography color="text.secondary">วันที่นัด QC</Typography>
+                      <Typography>{formatDate(receipt.scheduledQcDate)}</Typography>
                     </Grid>
                     <Grid item xs={12} sm={4}>
                       <Typography color="text.secondary">รับโดย</Typography>
@@ -184,9 +233,9 @@ export default function GoodReceiptDetail() {
                       <TableCell>ชิ้นส่วน/อะไหล่</TableCell>
                       <TableCell align="right">จำนวนส่ง</TableCell>
                       <TableCell align="right">จำนวนรับ</TableCell>
-                      <TableCell>Lot</TableCell>
-                      <TableCell>วันหมดอายุ</TableCell>
-                      <TableCell>ตำแหน่งจัดเก็บ</TableCell>
+                      {/* <TableCell>Lot</TableCell> */}
+                      {/* <TableCell>วันหมดอายุ</TableCell>
+                      <TableCell>ตำแหน่งจัดเก็บ</TableCell> */}
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -196,9 +245,9 @@ export default function GoodReceiptDetail() {
                         <TableCell>{detail.componentName || '-'}</TableCell>
                         <TableCell align="right">{numberLabel(detail.shippedQuantity)}</TableCell>
                         <TableCell align="right">{numberLabel(detail.receivedQuantity)}</TableCell>
-                        <TableCell>{detail.lotNo || '-'}</TableCell>
-                        <TableCell>{formatDate(detail.expiryDate)}</TableCell>
-                        <TableCell>{detail.warehouseLocationId || '-'}</TableCell>
+                        {/* <TableCell>{detail.lotNo || '-'}</TableCell> */}
+                        {/* <TableCell>{formatDate(detail.expiryDate)}</TableCell>
+                        <TableCell>{detail.warehouseLocationId || '-'}</TableCell> */}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -220,6 +269,55 @@ export default function GoodReceiptDetail() {
           />
         </Box>
       </Wrapper>
+      <Menu
+        id="good-receipt-operation-menu"
+        anchorEl={operationMenuAnchorEl}
+        open={isOperationMenuOpen}
+        onClose={() => setOperationMenuAnchorEl(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        PaperProps={{ sx: { minWidth: operationMenuAnchorEl?.offsetWidth || undefined } }}
+        keepMounted>
+        <MenuItem
+          onClick={() => {
+            setOperationMenuAnchorEl(null);
+            openScheduleQc();
+          }}
+          sx={{ width: '100%' }}>
+          <ListItemIcon><Event fontSize="small" /></ListItemIcon>
+          <ListItemText primary="นัดวัน QC" />
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setOperationMenuAnchorEl(null);
+            setCancelOpen(true);
+          }}
+          sx={{ width: '100%' }}>
+          <ListItemIcon><Cancel fontSize="small" /></ListItemIcon>
+          <ListItemText primary="ยกเลิกใบรับสินค้า" />
+        </MenuItem>
+      </Menu>
+      <Dialog open={scheduleQcOpen} onClose={() => setScheduleQcOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>นัดวัน QC</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            autoFocus
+            type="date"
+            label="วันที่นัด QC"
+            value={scheduledQcDate}
+            onChange={(event) => setScheduledQcDate(event.target.value)}
+            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setScheduleQcOpen(false)}>ยกเลิก</Button>
+          <Button variant="contained" onClick={() => void saveScheduleQc()} disabled={schedulingQc}>
+            บันทึก
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Page>
   );
 }

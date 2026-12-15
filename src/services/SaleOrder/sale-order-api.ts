@@ -142,6 +142,7 @@ export interface SalesOrderPaymentSchedule {
     status: 'UNINVOICED' | 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
     dueDate: string | null;
     invoiceNo: string | null;
+    itemAllocations: Array<{ salesOrderDetailId: number; quantity: number }>;
 }
 
 export const getSalesOrderPaymentSchedules = async (
@@ -149,6 +150,29 @@ export const getSalesOrderPaymentSchedules = async (
 ): Promise<SalesOrderPaymentSchedule[]> => {
     const response = await api
         .get(`/v1/sales-orders/${id}/payment-schedules`)
+        .then((result) => result.data);
+    return response.data;
+};
+
+export interface ReplacePaymentPlanRow {
+    id?: number | null;
+    amount?: number | null;
+    percentage?: number | null;
+    dueDate?: string | null;
+    itemAllocations?: Array<{ salesOrderDetailId: number; quantity: number }>;
+}
+
+export interface ReplacePaymentPlanRequest {
+    inputMode: 'AMOUNT' | 'PERCENTAGE' | 'QUANTITY';
+    schedules: ReplacePaymentPlanRow[];
+}
+
+export const replaceSalesOrderPaymentPlan = async (
+    id: string,
+    data: ReplacePaymentPlanRequest
+) => {
+    const response = await api
+        .put(`/v1/sales-orders/${encodeURIComponent(id)}/payment-schedule-plan`, data)
         .then((result) => result.data);
     return response.data;
 };

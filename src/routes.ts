@@ -97,7 +97,10 @@ export const ROUTE_PATHS = Object.freeze({
   QUOTATION_DOCUMENT: '/quotation-detail/:id/document',
   GOOD_RECEIPT_CREATE: '/good-receipt-create',
   GOOD_RECEIPT_LIST: '/good-receipt-list',
-  GOOD_RECEIPT_DETAIL: '/good-receipt/:receiptNo'
+  GOOD_RECEIPT_DETAIL: '/good-receipt/:receiptNo',
+  QC_WAITING_LIST: '/qc-waiting-list',
+  QC_INSPECTION_LIST: '/qc-inspection-list',
+  QC_INSPECTION_DETAIL: '/qc-inspection/:id'
 });
 
 export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
@@ -495,6 +498,21 @@ export const routes: Readonly<LayoutRouteProps[]> = Object.freeze([
   {
     path: ROUTE_PATHS.GOOD_RECEIPT_LIST,
     component: lazy(() => import('./pages/GoodReceiptManagement')),
+    requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.QC_WAITING_LIST,
+    component: lazy(() => import('./pages/QcManagement/WaitingList')),
+    requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.QC_INSPECTION_LIST,
+    component: lazy(() => import('./pages/QcManagement')),
+    requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
+  },
+  {
+    path: ROUTE_PATHS.QC_INSPECTION_DETAIL,
+    component: lazy(() => import('./pages/QcManagement/Detail')),
     requiredPermissions: [PERMISSIONS.PURCHASE_ORDER_RECEIVE_VIEW]
   },
   {

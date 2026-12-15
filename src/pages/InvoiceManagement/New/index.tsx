@@ -742,7 +742,7 @@ export default function NewInvoice(): ReactElement {
                           type="number"
                           size="small"
                           value={invoiceItemQuantities[item.id] ?? item.quantity ?? 0}
-                          disabled={!isLastInstallment}
+                          // disabled={!isLastInstallment}
                           inputProps={{ min: 0, step: 'any' }}
                           onChange={(event) => {
                             const value = Number(event.target.value);

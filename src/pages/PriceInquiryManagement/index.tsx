@@ -140,7 +140,7 @@ function createDefaultFilter(salesId = '', procurementId = '') {
     procurementId,
     rfqTypeCode: '',
     status: '',
-    statuses: ['NEW', 'IN_PROGRESS', 'SPECIAL_PRICE_REVIEW'] as string[],
+    statuses: ['NEW', 'IN_PROGRESS', 'REQUESTED_INFO', 'SPECIAL_PRICE_REVIEW'] as string[],
     orderTypeCode: '',
     productFamily: '',
     productSubtype1: '',
